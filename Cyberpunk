@@ -38,8 +38,8 @@ local GEAR_RETURN_POS = Vector3.new(8005, 3, -8591)
 local GEAR_PRE_WAIT_SEC = 2.0
 local GEAR_POST_WAIT_SEC = 9.0
 local BASE_DELAY = 1.6
-local DEFAULT_POS = UDim2.new(0.26, 0, 0.08, 0)
-local TOP_CIRCLE_POS = UDim2.new(0.5, -24, 0, 12)
+local DEFAULT_POS = UDim2.new(0.5, -265, 0.5, -185)
+local TOP_CIRCLE_POS = UDim2.new(0.5, -26, 0, 12)
 
 local speedMult = 1.0
 local running = false
@@ -55,51 +55,48 @@ local movedCircle = false
 local draggingBar = false
 local dragStart = Vector2.zero
 local dragOriginPos = DEFAULT_POS
-local activeTab = "MAIN"
+local activeTab = "FARM"
 local currentTheme = "CYBERPUNK"
 
 local THEMES = {
 	CYBERPUNK = {
-		box = Color3.fromRGB(14, 15, 29),
-		boxGradTop = Color3.fromRGB(22, 24, 46),
-		boxGradBot = Color3.fromRGB(11, 12, 22),
-		card = Color3.fromRGB(22, 25, 45),
-		accent = Color3.fromRGB(0, 245, 255),
-		secondary = Color3.fromRGB(255, 42, 109),
-		cta = Color3.fromRGB(252, 227, 0),
-		ctaText = Color3.fromRGB(14, 15, 29),
-		btn = Color3.fromRGB(30, 35, 64),
-		text = Color3.fromRGB(236, 255, 253),
-		muted = Color3.fromRGB(145, 156, 196),
-		stroke = Color3.fromRGB(0, 245, 255)
+		box = Color3.fromRGB(13, 17, 23),
+		sidebar = Color3.fromRGB(10, 13, 18),
+		card = Color3.fromRGB(18, 24, 33),
+		row = Color3.fromRGB(23, 31, 43),
+		accent = Color3.fromRGB(37, 150, 255),
+		secondary = Color3.fromRGB(255, 64, 118),
+		switchOn = Color3.fromRGB(37, 150, 255),
+		switchOff = Color3.fromRGB(48, 58, 74),
+		text = Color3.fromRGB(235, 242, 250),
+		muted = Color3.fromRGB(130, 143, 163),
+		stroke = Color3.fromRGB(34, 45, 61)
 	},
 	CHRISTMAS = {
-		box = Color3.fromRGB(13, 28, 22),
-		boxGradTop = Color3.fromRGB(20, 44, 34),
-		boxGradBot = Color3.fromRGB(10, 21, 16),
-		card = Color3.fromRGB(20, 42, 33),
-		accent = Color3.fromRGB(255, 64, 84),
-		secondary = Color3.fromRGB(255, 216, 84),
-		cta = Color3.fromRGB(34, 197, 94),
-		ctaText = Color3.fromRGB(9, 20, 14),
-		btn = Color3.fromRGB(28, 58, 45),
-		text = Color3.fromRGB(240, 255, 246),
-		muted = Color3.fromRGB(156, 196, 176),
-		stroke = Color3.fromRGB(255, 216, 84)
+		box = Color3.fromRGB(11, 22, 18),
+		sidebar = Color3.fromRGB(8, 17, 14),
+		card = Color3.fromRGB(16, 32, 26),
+		row = Color3.fromRGB(21, 41, 33),
+		accent = Color3.fromRGB(52, 211, 120),
+		secondary = Color3.fromRGB(255, 206, 71),
+		switchOn = Color3.fromRGB(52, 211, 120),
+		switchOff = Color3.fromRGB(40, 66, 55),
+		text = Color3.fromRGB(238, 252, 244),
+		muted = Color3.fromRGB(134, 176, 155),
+		stroke = Color3.fromRGB(32, 62, 49)
 	},
 	HALLOWEEN = {
-		box = Color3.fromRGB(21, 14, 31),
-		boxGradTop = Color3.fromRGB(34, 22, 50),
-		boxGradBot = Color3.fromRGB(15, 10, 23),
-		card = Color3.fromRGB(33, 22, 47),
-		accent = Color3.fromRGB(255, 122, 0),
-		secondary = Color3.fromRGB(163, 255, 54),
-		cta = Color3.fromRGB(255, 110, 0),
-		ctaText = Color3.fromRGB(21, 14, 31),
-		btn = Color3.fromRGB(44, 29, 62),
-		text = Color3.fromRGB(255, 242, 225),
-		muted = Color3.fromRGB(192, 168, 218),
-		stroke = Color3.fromRGB(255, 122, 0)
+		box = Color3.fromRGB(16, 12, 24),
+		sidebar = Color3.fromRGB(12, 9, 19),
+		card = Color3.fromRGB(24, 18, 36),
+		row = Color3.fromRGB(31, 24, 46),
+		accent = Color3.fromRGB(255, 128, 24),
+		secondary = Color3.fromRGB(168, 255, 66),
+		switchOn = Color3.fromRGB(255, 128, 24),
+		switchOff = Color3.fromRGB(56, 44, 76),
+		text = Color3.fromRGB(248, 242, 255),
+		muted = Color3.fromRGB(166, 148, 190),
+		stroke = Color3.fromRGB(48, 36, 70)
 	}
 }
 
@@ -112,9 +109,9 @@ end
 
 local function stroke(inst, col, thick, trans)
 	local s = Instance.new("UIStroke")
-	s.Color = col or Color3.fromRGB(0, 245, 255)
-	s.Thickness = thick or 1.2
-	s.Transparency = trans or 0.35
+	s.Color = col or Color3.fromRGB(34, 45, 61)
+	s.Thickness = thick or 1
+	s.Transparency = trans or 0.15
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
 	return s
@@ -140,426 +137,747 @@ local function getDelay()
 end
 
 local miniCircle = Instance.new("TextButton")
-miniCircle.Size = UDim2.new(0, 48, 0, 48)
+miniCircle.Size = UDim2.new(0, 52, 0, 52)
 miniCircle.Position = TOP_CIRCLE_POS
-miniCircle.BackgroundColor3 = THEMES.CYBERPUNK.box
+miniCircle.BackgroundColor3 = THEMES.CYBERPUNK.card
 miniCircle.Text = "x1M"
-miniCircle.TextColor3 = THEMES.CYBERPUNK.cta
+miniCircle.TextColor3 = THEMES.CYBERPUNK.accent
 miniCircle.Font = Enum.Font.GothamBlack
-miniCircle.TextSize = 12
+miniCircle.TextSize = 13
 miniCircle.AutoButtonColor = false
 miniCircle.Active = true
 miniCircle.Visible = false
 miniCircle.ZIndex = 20
 miniCircle.Parent = sg
-round(miniCircle, 24)
-local miniStroke = stroke(miniCircle, THEMES.CYBERPUNK.stroke, 1.6, 0.2)
+round(miniCircle, 26)
+local miniStroke = stroke(miniCircle, THEMES.CYBERPUNK.accent, 1.5, 0.15)
 
 local box = Instance.new("Frame")
-box.Size = UDim2.new(0, 306, 0, 456)
+box.Size = UDim2.new(0, 530, 0, 368)
 box.Position = DEFAULT_POS
 box.BackgroundColor3 = THEMES.CYBERPUNK.box
 box.BorderSizePixel = 0
 box.Visible = true
 box.Active = false
 box.Parent = sg
-round(box, 16)
-local boxStroke = stroke(box, THEMES.CYBERPUNK.stroke, 1.4, 0.25)
+round(box, 14)
+local boxStroke = stroke(box, THEMES.CYBERPUNK.stroke, 1.2, 0.1)
 
-local boxGrad = Instance.new("UIGradient")
-boxGrad.Color = ColorSequence.new(THEMES.CYBERPUNK.boxGradTop, THEMES.CYBERPUNK.boxGradBot)
-boxGrad.Rotation = 90
-boxGrad.Parent = box
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, 152, 1, 0)
+sidebar.Position = UDim2.new(0, 0, 0, 0)
+sidebar.BackgroundColor3 = THEMES.CYBERPUNK.sidebar
+sidebar.BorderSizePixel = 0
+sidebar.Active = false
+sidebar.ZIndex = 3
+sidebar.Parent = box
+round(sidebar, 14)
+
+local sidebarRightCover = Instance.new("Frame")
+sidebarRightCover.Size = UDim2.new(0, 14, 1, 0)
+sidebarRightCover.Position = UDim2.new(1, -14, 0, 0)
+sidebarRightCover.BackgroundColor3 = THEMES.CYBERPUNK.sidebar
+sidebarRightCover.BorderSizePixel = 0
+sidebarRightCover.ZIndex = 3
+sidebarRightCover.Parent = sidebar
+
+local sidebarDivider = Instance.new("Frame")
+sidebarDivider.Size = UDim2.new(0, 1, 1, 0)
+sidebarDivider.Position = UDim2.new(1, 0, 0, 0)
+sidebarDivider.BackgroundColor3 = THEMES.CYBERPUNK.stroke
+sidebarDivider.BackgroundTransparency = 0.25
+sidebarDivider.BorderSizePixel = 0
+sidebarDivider.ZIndex = 4
+sidebarDivider.Parent = sidebar
+
+local brandBadge = Instance.new("TextLabel")
+brandBadge.Size = UDim2.new(0, 34, 0, 34)
+brandBadge.Position = UDim2.new(0, 12, 0, 14)
+brandBadge.BackgroundColor3 = THEMES.CYBERPUNK.row
+brandBadge.Text = "x1M"
+brandBadge.TextColor3 = THEMES.CYBERPUNK.accent
+brandBadge.Font = Enum.Font.GothamBlack
+brandBadge.TextSize = 11
+brandBadge.ZIndex = 5
+brandBadge.Parent = sidebar
+round(brandBadge, 17)
+local brandStroke = stroke(brandBadge, THEMES.CYBERPUNK.accent, 1.2, 0.2)
+
+local brandTitle = Instance.new("TextLabel")
+brandTitle.Size = UDim2.new(1, -56, 0, 18)
+brandTitle.Position = UDim2.new(0, 52, 0, 15)
+brandTitle.BackgroundTransparency = 1
+brandTitle.Text = "x1MILLION"
+brandTitle.TextColor3 = THEMES.CYBERPUNK.text
+brandTitle.Font = Enum.Font.GothamBold
+brandTitle.TextSize = 12
+brandTitle.TextXAlignment = Enum.TextXAlignment.Left
+brandTitle.ZIndex = 5
+brandTitle.Parent = sidebar
+
+local brandSub = Instance.new("TextLabel")
+brandSub.Size = UDim2.new(1, -56, 0, 14)
+brandSub.Position = UDim2.new(0, 52, 0, 32)
+brandSub.BackgroundTransparency = 1
+brandSub.Text = "Cyberpunk Farm"
+brandSub.TextColor3 = THEMES.CYBERPUNK.muted
+brandSub.Font = Enum.Font.Gotham
+brandSub.TextSize = 10
+brandSub.TextXAlignment = Enum.TextXAlignment.Left
+brandSub.ZIndex = 5
+brandSub.Parent = sidebar
+
+local searchBox = Instance.new("TextBox")
+searchBox.Size = UDim2.new(1, -24, 0, 30)
+searchBox.Position = UDim2.new(0, 12, 0, 60)
+searchBox.BackgroundColor3 = THEMES.CYBERPUNK.row
+searchBox.PlaceholderText = "Search..."
+searchBox.PlaceholderColor3 = THEMES.CYBERPUNK.muted
+searchBox.Text = ""
+searchBox.TextColor3 = THEMES.CYBERPUNK.text
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextSize = 11
+searchBox.TextXAlignment = Enum.TextXAlignment.Left
+searchBox.ClearTextOnFocus = false
+searchBox.ZIndex = 5
+searchBox.Parent = sidebar
+round(searchBox, 7)
+local searchStroke = stroke(searchBox, THEMES.CYBERPUNK.stroke, 1, 0.35)
+local searchPad = Instance.new("UIPadding")
+searchPad.PaddingLeft = UDim.new(0, 8)
+searchPad.PaddingRight = UDim.new(0, 8)
+searchPad.Parent = searchBox
+
+local farmNavBtn = Instance.new("TextButton")
+farmNavBtn.Size = UDim2.new(1, -16, 0, 34)
+farmNavBtn.Position = UDim2.new(0, 8, 0, 102)
+farmNavBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+farmNavBtn.Text = "   Farm"
+farmNavBtn.TextColor3 = THEMES.CYBERPUNK.text
+farmNavBtn.Font = Enum.Font.GothamBold
+farmNavBtn.TextSize = 12
+farmNavBtn.TextXAlignment = Enum.TextXAlignment.Left
+farmNavBtn.AutoButtonColor = false
+farmNavBtn.ZIndex = 5
+farmNavBtn.Parent = sidebar
+round(farmNavBtn, 8)
+
+local farmNavBar = Instance.new("Frame")
+farmNavBar.Size = UDim2.new(0, 3, 0, 18)
+farmNavBar.Position = UDim2.new(0, 4, 0.5, -9)
+farmNavBar.BackgroundColor3 = THEMES.CYBERPUNK.accent
+farmNavBar.BorderSizePixel = 0
+farmNavBar.ZIndex = 6
+farmNavBar.Parent = farmNavBtn
+round(farmNavBar, 2)
+
+local settingsNavBtn = Instance.new("TextButton")
+settingsNavBtn.Size = UDim2.new(1, -16, 0, 34)
+settingsNavBtn.Position = UDim2.new(0, 8, 0, 142)
+settingsNavBtn.BackgroundTransparency = 1
+settingsNavBtn.Text = "   Settings"
+settingsNavBtn.TextColor3 = THEMES.CYBERPUNK.muted
+settingsNavBtn.Font = Enum.Font.GothamMedium
+settingsNavBtn.TextSize = 12
+settingsNavBtn.TextXAlignment = Enum.TextXAlignment.Left
+settingsNavBtn.AutoButtonColor = false
+settingsNavBtn.ZIndex = 5
+settingsNavBtn.Parent = sidebar
+round(settingsNavBtn, 8)
+
+local settingsNavBar = Instance.new("Frame")
+settingsNavBar.Size = UDim2.new(0, 3, 0, 18)
+settingsNavBar.Position = UDim2.new(0, 4, 0.5, -9)
+settingsNavBar.BackgroundColor3 = THEMES.CYBERPUNK.accent
+settingsNavBar.BorderSizePixel = 0
+settingsNavBar.Visible = false
+settingsNavBar.ZIndex = 6
+settingsNavBar.Parent = settingsNavBtn
+round(settingsNavBar, 2)
+
+local footerTag = Instance.new("TextLabel")
+footerTag.Size = UDim2.new(1, -24, 0, 20)
+footerTag.Position = UDim2.new(0, 12, 1, -30)
+footerTag.BackgroundTransparency = 1
+footerTag.Text = "HUD v2  •  Ready"
+footerTag.TextColor3 = THEMES.CYBERPUNK.muted
+footerTag.Font = Enum.Font.Gotham
+footerTag.TextSize = 10
+footerTag.TextXAlignment = Enum.TextXAlignment.Left
+footerTag.ZIndex = 5
+footerTag.Parent = sidebar
 
 local dragBar = Instance.new("TextButton")
-dragBar.Size = UDim2.new(1, -118, 0, 44)
-dragBar.Position = UDim2.new(0, 0, 0, 0)
+dragBar.Size = UDim2.new(1, -248, 0, 52)
+dragBar.Position = UDim2.new(0, 153, 0, 0)
 dragBar.BackgroundTransparency = 1
 dragBar.Text = ""
 dragBar.AutoButtonColor = false
 dragBar.Active = true
+dragBar.ZIndex = 4
 dragBar.Parent = box
 
-local headerLine = Instance.new("Frame")
-headerLine.Size = UDim2.new(1, -28, 0, 1)
-headerLine.Position = UDim2.new(0, 14, 0, 44)
-headerLine.BackgroundColor3 = THEMES.CYBERPUNK.stroke
-headerLine.BackgroundTransparency = 0.65
-headerLine.BorderSizePixel = 0
-headerLine.Parent = box
+local topBarDivider = Instance.new("Frame")
+topBarDivider.Size = UDim2.new(1, -153, 0, 1)
+topBarDivider.Position = UDim2.new(0, 153, 0, 52)
+topBarDivider.BackgroundColor3 = THEMES.CYBERPUNK.stroke
+topBarDivider.BackgroundTransparency = 0.25
+topBarDivider.BorderSizePixel = 0
+topBarDivider.ZIndex = 4
+topBarDivider.Parent = box
 
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Size = UDim2.new(0, 130, 0, 22)
-titleLbl.Position = UDim2.new(0, 14, 0, 11)
-titleLbl.BackgroundTransparency = 1
-titleLbl.Text = "x1MILLION"
-titleLbl.TextColor3 = THEMES.CYBERPUNK.cta
-titleLbl.Font = Enum.Font.GothamBlack
-titleLbl.TextSize = 17
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.ZIndex = 10
-titleLbl.Parent = box
+local pageTitleLbl = Instance.new("TextLabel")
+pageTitleLbl.Size = UDim2.new(0, 120, 0, 20)
+pageTitleLbl.Position = UDim2.new(0, 168, 0, 10)
+pageTitleLbl.BackgroundTransparency = 1
+pageTitleLbl.Text = "Farm"
+pageTitleLbl.TextColor3 = THEMES.CYBERPUNK.text
+pageTitleLbl.Font = Enum.Font.GothamBold
+pageTitleLbl.TextSize = 14
+pageTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+pageTitleLbl.ZIndex = 5
+pageTitleLbl.Parent = box
 
-local subLbl = Instance.new("TextLabel")
-subLbl.Size = UDim2.new(0, 75, 0, 16)
-subLbl.Position = UDim2.new(0, 118, 0, 15)
-subLbl.BackgroundTransparency = 1
-subLbl.Text = "HUD v2"
-subLbl.TextColor3 = THEMES.CYBERPUNK.muted
-subLbl.Font = Enum.Font.GothamBold
-subLbl.TextSize = 10
-subLbl.TextXAlignment = Enum.TextXAlignment.Left
-subLbl.ZIndex = 10
-subLbl.Parent = box
+local pageSubLbl = Instance.new("TextLabel")
+pageSubLbl.Size = UDim2.new(0, 150, 0, 14)
+pageSubLbl.Position = UDim2.new(0, 168, 0, 29)
+pageSubLbl.BackgroundTransparency = 1
+pageSubLbl.Text = "Crate & Gear Automation"
+pageSubLbl.TextColor3 = THEMES.CYBERPUNK.muted
+pageSubLbl.Font = Enum.Font.Gotham
+pageSubLbl.TextSize = 10
+pageSubLbl.TextXAlignment = Enum.TextXAlignment.Left
+pageSubLbl.ZIndex = 5
+pageSubLbl.Parent = box
+
+local statusBadge = Instance.new("TextLabel")
+statusBadge.Size = UDim2.new(0, 48, 0, 20)
+statusBadge.Position = UDim2.new(1, -148, 0, 16)
+statusBadge.BackgroundColor3 = THEMES.CYBERPUNK.row
+statusBadge.Text = "IDLE"
+statusBadge.TextColor3 = THEMES.CYBERPUNK.muted
+statusBadge.Font = Enum.Font.GothamBold
+statusBadge.TextSize = 9
+statusBadge.ZIndex = 6
+statusBadge.Parent = box
+round(statusBadge, 6)
+local statusStroke = stroke(statusBadge, THEMES.CYBERPUNK.stroke, 1, 0.35)
 
 local minBtn = Instance.new("TextButton")
-minBtn.Size = UDim2.new(0, 28, 0, 28)
-minBtn.Position = UDim2.new(1, -116, 0, 8)
-minBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-minBtn.Text = "-"
-minBtn.TextColor3 = THEMES.CYBERPUNK.cta
-minBtn.Font = Enum.Font.GothamBlack
-minBtn.TextSize = 16
-minBtn.ZIndex = 10
+minBtn.Size = UDim2.new(0, 26, 0, 26)
+minBtn.Position = UDim2.new(1, -92, 0, 13)
+minBtn.BackgroundTransparency = 1
+minBtn.Text = "—"
+minBtn.TextColor3 = THEMES.CYBERPUNK.muted
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 12
+minBtn.ZIndex = 6
 minBtn.Parent = box
-round(minBtn, 8)
-local minStroke = stroke(minBtn, THEMES.CYBERPUNK.cta, 1, 0.5)
+round(minBtn, 6)
 
 local tabBtn = Instance.new("TextButton")
-tabBtn.Size = UDim2.new(0, 46, 0, 28)
-tabBtn.Position = UDim2.new(1, -84, 0, 8)
-tabBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-tabBtn.Text = "TAB"
-tabBtn.TextColor3 = THEMES.CYBERPUNK.accent
-tabBtn.Font = Enum.Font.GothamBlack
-tabBtn.TextSize = 11
-tabBtn.ZIndex = 10
+tabBtn.Size = UDim2.new(0, 26, 0, 26)
+tabBtn.Position = UDim2.new(1, -62, 0, 13)
+tabBtn.BackgroundTransparency = 1
+tabBtn.Text = "⇄"
+tabBtn.TextColor3 = THEMES.CYBERPUNK.muted
+tabBtn.Font = Enum.Font.GothamBold
+tabBtn.TextSize = 13
+tabBtn.ZIndex = 6
 tabBtn.Parent = box
-round(tabBtn, 8)
-local tabStroke = stroke(tabBtn, THEMES.CYBERPUNK.accent, 1, 0.55)
+round(tabBtn, 6)
 
 local destroyBtn = Instance.new("TextButton")
-destroyBtn.Size = UDim2.new(0, 28, 0, 28)
-destroyBtn.Position = UDim2.new(1, -34, 0, 8)
-destroyBtn.BackgroundColor3 = THEMES.CYBERPUNK.secondary
-destroyBtn.Text = "X"
-destroyBtn.TextColor3 = Color3.new(1, 1, 1)
-destroyBtn.Font = Enum.Font.GothamBlack
-destroyBtn.TextSize = 14
-destroyBtn.ZIndex = 10
+destroyBtn.Size = UDim2.new(0, 26, 0, 26)
+destroyBtn.Position = UDim2.new(1, -32, 0, 13)
+destroyBtn.BackgroundTransparency = 1
+destroyBtn.Text = "✕"
+destroyBtn.TextColor3 = THEMES.CYBERPUNK.muted
+destroyBtn.Font = Enum.Font.GothamBold
+destroyBtn.TextSize = 12
+destroyBtn.ZIndex = 6
 destroyBtn.Parent = box
-round(destroyBtn, 8)
+round(destroyBtn, 6)
 local mainPage = Instance.new("Frame")
-mainPage.Size = UDim2.new(1, 0, 1, -50)
-mainPage.Position = UDim2.new(0, 0, 0, 50)
+mainPage.Size = UDim2.new(1, -153, 1, -53)
+mainPage.Position = UDim2.new(0, 153, 0, 53)
 mainPage.BackgroundTransparency = 1
 mainPage.Active = false
+mainPage.ZIndex = 4
 mainPage.Parent = box
 
-local statsCard = Instance.new("Frame")
-statsCard.Size = UDim2.new(1, -28, 0, 80)
-statsCard.Position = UDim2.new(0, 14, 0, 2)
-statsCard.BackgroundColor3 = THEMES.CYBERPUNK.card
-statsCard.BorderSizePixel = 0
-statsCard.Active = false
-statsCard.Parent = mainPage
-round(statsCard, 12)
-local statsStroke = stroke(statsCard, THEMES.CYBERPUNK.accent, 1, 0.65)
+local leftCol = Instance.new("Frame")
+leftCol.Size = UDim2.new(0.5, -18, 1, -24)
+leftCol.Position = UDim2.new(0, 12, 0, 12)
+leftCol.BackgroundTransparency = 1
+leftCol.Active = false
+leftCol.ZIndex = 4
+leftCol.Parent = mainPage
 
-local speedReadout = Instance.new("TextLabel")
-speedReadout.Size = UDim2.new(0.68, -8, 0, 22)
-speedReadout.Position = UDim2.new(0, 12, 0, 7)
-speedReadout.BackgroundTransparency = 1
-speedReadout.Text = "SPD 1.0x  |  WAIT 1.6s"
-speedReadout.Font = Enum.Font.GothamBold
-speedReadout.TextSize = 12
-speedReadout.TextXAlignment = Enum.TextXAlignment.Left
-speedReadout.Parent = statsCard
+local rightCol = Instance.new("Frame")
+rightCol.Size = UDim2.new(0.5, -18, 1, -24)
+rightCol.Position = UDim2.new(0.5, 6, 0, 12)
+rightCol.BackgroundTransparency = 1
+rightCol.Active = false
+rightCol.ZIndex = 4
+rightCol.Parent = mainPage
+
+local loopsCard = Instance.new("Frame")
+loopsCard.Size = UDim2.new(1, 0, 0, 166)
+loopsCard.Position = UDim2.new(0, 0, 0, 0)
+loopsCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+loopsCard.BorderSizePixel = 0
+loopsCard.ZIndex = 5
+loopsCard.Parent = leftCol
+round(loopsCard, 10)
+local loopsStroke = stroke(loopsCard, THEMES.CYBERPUNK.stroke, 1, 0.15)
+
+local loopsHeader = Instance.new("TextLabel")
+loopsHeader.Size = UDim2.new(1, -20, 0, 20)
+loopsHeader.Position = UDim2.new(0, 10, 0, 8)
+loopsHeader.BackgroundTransparency = 1
+loopsHeader.Text = "Crate Loops"
+loopsHeader.TextColor3 = THEMES.CYBERPUNK.text
+loopsHeader.Font = Enum.Font.GothamBold
+loopsHeader.TextSize = 12
+loopsHeader.TextXAlignment = Enum.TextXAlignment.Left
+loopsHeader.ZIndex = 6
+loopsHeader.Parent = loopsCard
+
+local function makePillSwitch(parent, yPos, titleText, subText)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -16, 0, 42)
+	row.Position = UDim2.new(0, 8, 0, yPos)
+	row.BackgroundColor3 = THEMES.CYBERPUNK.row
+	row.BorderSizePixel = 0
+	row.ZIndex = 6
+	row.Parent = parent
+	round(row, 8)
+	local rStroke = stroke(row, THEMES.CYBERPUNK.stroke, 1, 0.45)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -56, 0, 16)
+	lbl.Position = UDim2.new(0, 10, 0, subText and 5 or 13)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = titleText
+	lbl.TextColor3 = THEMES.CYBERPUNK.text
+	lbl.Font = Enum.Font.GothamMedium
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.ZIndex = 7
+	lbl.Parent = row
+
+	local sub
+	if subText then
+		sub = Instance.new("TextLabel")
+		sub.Size = UDim2.new(1, -56, 0, 13)
+		sub.Position = UDim2.new(0, 10, 0, 22)
+		sub.BackgroundTransparency = 1
+		sub.Text = subText
+		sub.TextColor3 = THEMES.CYBERPUNK.muted
+		sub.Font = Enum.Font.Gotham
+		sub.TextSize = 9
+		sub.TextXAlignment = Enum.TextXAlignment.Left
+		sub.ZIndex = 7
+		sub.Parent = row
+	end
+
+	local track = Instance.new("TextButton")
+	track.Size = UDim2.new(0, 38, 0, 20)
+	track.Position = UDim2.new(1, -46, 0.5, -10)
+	track.BackgroundColor3 = THEMES.CYBERPUNK.switchOff
+	track.Text = ""
+	track.AutoButtonColor = false
+	track.Active = true
+	track.ZIndex = 8
+	track.Parent = row
+	round(track, 10)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 16, 0, 16)
+	knob.Position = UDim2.new(0, 2, 0.5, -8)
+	knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 9
+	knob.Parent = track
+	round(knob, 8)
+
+	return row, lbl, sub, track, knob, rStroke
+end
+
+local autoRow, autoLbl, _, toggleBtn, toggleKnob, autoRowStroke = makePillSwitch(loopsCard, 32, "Auto loop", "Crate & return")
+local gearRow, gearLbl, gearSub, gearLoopBtn, gearKnob, gearRowStroke = makePillSwitch(loopsCard, 80, "Loop gear", "2s collect • 9s return")
+
+local tpRow = Instance.new("Frame")
+tpRow.Size = UDim2.new(1, -16, 0, 28)
+tpRow.Position = UDim2.new(0, 8, 0, 129)
+tpRow.BackgroundTransparency = 1
+tpRow.ZIndex = 6
+tpRow.Parent = loopsCard
+
+local crateBtn = Instance.new("TextButton")
+crateBtn.Size = UDim2.new(0.5, -3, 1, 0)
+crateBtn.Position = UDim2.new(0, 0, 0, 0)
+crateBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+crateBtn.Text = "TP Crate"
+crateBtn.TextColor3 = THEMES.CYBERPUNK.text
+crateBtn.Font = Enum.Font.GothamBold
+crateBtn.TextSize = 10
+crateBtn.ZIndex = 7
+crateBtn.Parent = tpRow
+round(crateBtn, 7)
+local crateStroke = stroke(crateBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
+local returnBtn = Instance.new("TextButton")
+returnBtn.Size = UDim2.new(0.5, -3, 1, 0)
+returnBtn.Position = UDim2.new(0.5, 3, 0, 0)
+returnBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+returnBtn.Text = "TP Return"
+returnBtn.TextColor3 = THEMES.CYBERPUNK.text
+returnBtn.Font = Enum.Font.GothamBold
+returnBtn.TextSize = 10
+returnBtn.ZIndex = 7
+returnBtn.Parent = tpRow
+round(returnBtn, 7)
+local returnStroke = stroke(returnBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
+local speedCard = Instance.new("Frame")
+speedCard.Size = UDim2.new(1, 0, 0, 118)
+speedCard.Position = UDim2.new(0, 0, 0, 176)
+speedCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+speedCard.BorderSizePixel = 0
+speedCard.ZIndex = 5
+speedCard.Parent = leftCol
+round(speedCard, 10)
+local speedStroke = stroke(speedCard, THEMES.CYBERPUNK.stroke, 1, 0.15)
+
+local speedHeader = Instance.new("TextLabel")
+speedHeader.Size = UDim2.new(0.65, 0, 0, 20)
+speedHeader.Position = UDim2.new(0, 10, 0, 8)
+speedHeader.BackgroundTransparency = 1
+speedHeader.Text = "Loop speed"
+speedHeader.TextColor3 = THEMES.CYBERPUNK.text
+speedHeader.Font = Enum.Font.GothamBold
+speedHeader.TextSize = 12
+speedHeader.TextXAlignment = Enum.TextXAlignment.Left
+speedHeader.ZIndex = 6
+speedHeader.Parent = speedCard
 
 local modeTag = Instance.new("TextLabel")
-modeTag.Size = UDim2.new(0.32, -12, 0, 22)
-modeTag.Position = UDim2.new(0.68, 0, 0, 7)
-modeTag.BackgroundTransparency = 1
+modeTag.Size = UDim2.new(0, 56, 0, 18)
+modeTag.Position = UDim2.new(1, -66, 0, 9)
+modeTag.BackgroundColor3 = THEMES.CYBERPUNK.row
 modeTag.Text = "NORMAL"
-modeTag.Font = Enum.Font.GothamBlack
-modeTag.TextSize = 11
-modeTag.TextXAlignment = Enum.TextXAlignment.Right
-modeTag.Parent = statsCard
+modeTag.TextColor3 = THEMES.CYBERPUNK.accent
+modeTag.Font = Enum.Font.GothamBold
+modeTag.TextSize = 9
+modeTag.ZIndex = 6
+modeTag.Parent = speedCard
+round(modeTag, 5)
 
-local decBtn = Instance.new("TextButton")
-decBtn.Size = UDim2.new(0, 30, 0, 34)
-decBtn.Position = UDim2.new(0, 12, 0, 36)
-decBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-decBtn.Text = "-"
-decBtn.TextColor3 = THEMES.CYBERPUNK.secondary
-decBtn.Font = Enum.Font.GothamBlack
-decBtn.TextSize = 17
-decBtn.ZIndex = 10
-decBtn.Parent = statsCard
-round(decBtn, 8)
-stroke(decBtn, THEMES.CYBERPUNK.secondary, 1, 0.6)
+local speedReadout = Instance.new("TextLabel")
+speedReadout.Size = UDim2.new(1, -20, 0, 16)
+speedReadout.Position = UDim2.new(0, 10, 0, 30)
+speedReadout.BackgroundTransparency = 1
+speedReadout.Text = "1.0x  •  Wait 1.6s"
+speedReadout.TextColor3 = THEMES.CYBERPUNK.muted
+speedReadout.Font = Enum.Font.Gotham
+speedReadout.TextSize = 10
+speedReadout.TextXAlignment = Enum.TextXAlignment.Left
+speedReadout.ZIndex = 6
+speedReadout.Parent = speedCard
 
 local barTrack = Instance.new("TextButton")
-barTrack.Size = UDim2.new(1, -100, 0, 34)
-barTrack.Position = UDim2.new(0, 48, 0, 36)
-barTrack.BackgroundColor3 = THEMES.CYBERPUNK.box
+barTrack.Size = UDim2.new(1, -20, 0, 10)
+barTrack.Position = UDim2.new(0, 10, 0, 56)
+barTrack.BackgroundColor3 = THEMES.CYBERPUNK.switchOff
 barTrack.Text = ""
 barTrack.AutoButtonColor = false
 barTrack.Active = true
-barTrack.ZIndex = 10
-barTrack.Parent = statsCard
-round(barTrack, 9)
-stroke(barTrack, THEMES.CYBERPUNK.muted, 1, 0.7)
+barTrack.ZIndex = 7
+barTrack.Parent = speedCard
+round(barTrack, 5)
 
 local barFill = Instance.new("Frame")
 barFill.Size = UDim2.new(0.14, 0, 1, 0)
 barFill.BackgroundColor3 = THEMES.CYBERPUNK.accent
 barFill.BorderSizePixel = 0
-barFill.ZIndex = 11
+barFill.ZIndex = 8
 barFill.Parent = barTrack
-round(barFill, 9)
+round(barFill, 5)
 
 local barLbl = Instance.new("TextLabel")
-barLbl.Size = UDim2.new(1, 0, 1, 0)
-barLbl.BackgroundTransparency = 1
-barLbl.Text = "1.0x"
-barLbl.TextColor3 = Color3.new(1, 1, 1)
-barLbl.Font = Enum.Font.GothamBlack
-barLbl.TextSize = 12
-barLbl.ZIndex = 12
+barLbl.Size = UDim2.new(0, 0, 0, 0)
+barLbl.Visible = false
 barLbl.Parent = barTrack
 
+local decBtn = Instance.new("TextButton")
+decBtn.Size = UDim2.new(0.5, -13, 0, 28)
+decBtn.Position = UDim2.new(0, 10, 0, 78)
+decBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+decBtn.Text = "- 0.2x"
+decBtn.TextColor3 = THEMES.CYBERPUNK.text
+decBtn.Font = Enum.Font.GothamBold
+decBtn.TextSize = 10
+decBtn.ZIndex = 7
+decBtn.Parent = speedCard
+round(decBtn, 7)
+local decStroke = stroke(decBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
 local incBtn = Instance.new("TextButton")
-incBtn.Size = UDim2.new(0, 30, 0, 34)
-incBtn.Position = UDim2.new(1, -42, 0, 36)
-incBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-incBtn.Text = "+"
-incBtn.TextColor3 = THEMES.CYBERPUNK.accent
-incBtn.Font = Enum.Font.GothamBlack
-incBtn.TextSize = 17
-incBtn.ZIndex = 10
-incBtn.Parent = statsCard
-round(incBtn, 8)
-stroke(incBtn, THEMES.CYBERPUNK.accent, 1, 0.6)
+incBtn.Size = UDim2.new(0.5, -13, 0, 28)
+incBtn.Position = UDim2.new(0.5, 3, 0, 78)
+incBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+incBtn.Text = "+ 0.2x"
+incBtn.TextColor3 = THEMES.CYBERPUNK.text
+incBtn.Font = Enum.Font.GothamBold
+incBtn.TextSize = 10
+incBtn.ZIndex = 7
+incBtn.Parent = speedCard
+round(incBtn, 7)
+local incStroke = stroke(incBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
 
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size = UDim2.new(1, -28, 0, 46)
-toggleBtn.Position = UDim2.new(0, 14, 0, 90)
-toggleBtn.BackgroundColor3 = THEMES.CYBERPUNK.cta
-toggleBtn.Text = "START AUTO LOOP"
-toggleBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
-toggleBtn.Font = Enum.Font.GothamBlack
-toggleBtn.TextSize = 14
-toggleBtn.ZIndex = 10
-toggleBtn.Parent = mainPage
-round(toggleBtn, 11)
+local autoCard = Instance.new("Frame")
+autoCard.Size = UDim2.new(1, 0, 0, 184)
+autoCard.Position = UDim2.new(0, 0, 0, 0)
+autoCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+autoCard.BorderSizePixel = 0
+autoCard.ZIndex = 5
+autoCard.Parent = rightCol
+round(autoCard, 10)
+local autoStroke = stroke(autoCard, THEMES.CYBERPUNK.stroke, 1, 0.15)
 
-local gearLoopBtn = Instance.new("TextButton")
-gearLoopBtn.Size = UDim2.new(1, -28, 0, 46)
-gearLoopBtn.Position = UDim2.new(0, 14, 0, 142)
-gearLoopBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-gearLoopBtn.Text = "START LOOP GEAR"
-gearLoopBtn.TextColor3 = THEMES.CYBERPUNK.accent
-gearLoopBtn.Font = Enum.Font.GothamBlack
-gearLoopBtn.TextSize = 14
-gearLoopBtn.ZIndex = 10
-gearLoopBtn.Parent = mainPage
-round(gearLoopBtn, 11)
-local gearLoopStroke = stroke(gearLoopBtn, THEMES.CYBERPUNK.accent, 1.2, 0.45)
+local autoHeader = Instance.new("TextLabel")
+autoHeader.Size = UDim2.new(1, -20, 0, 20)
+autoHeader.Position = UDim2.new(0, 10, 0, 8)
+autoHeader.BackgroundTransparency = 1
+autoHeader.Text = "Automation & Safety"
+autoHeader.TextColor3 = THEMES.CYBERPUNK.text
+autoHeader.Font = Enum.Font.GothamBold
+autoHeader.TextSize = 12
+autoHeader.TextXAlignment = Enum.TextXAlignment.Left
+autoHeader.ZIndex = 6
+autoHeader.Parent = autoCard
 
-local rebirthBtn = Instance.new("TextButton")
-rebirthBtn.Size = UDim2.new(1, -28, 0, 40)
-rebirthBtn.Position = UDim2.new(0, 14, 0, 196)
-rebirthBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-rebirthBtn.Text = "AUTO REBIRTH : OFF"
-rebirthBtn.TextColor3 = THEMES.CYBERPUNK.text
-rebirthBtn.Font = Enum.Font.GothamBold
-rebirthBtn.TextSize = 13
-rebirthBtn.ZIndex = 10
-rebirthBtn.Parent = mainPage
-round(rebirthBtn, 10)
-local rebirthStroke = stroke(rebirthBtn, THEMES.CYBERPUNK.secondary, 1, 0.65)
+local _, rebirthLbl, _, rebirthBtn, rebirthKnob, rebirthRowStroke = makePillSwitch(autoCard, 32, "Auto rebirth", nil)
+local _, autospinLbl, autospinSub, autospinBtn, autospinKnob, autospinRowStroke = makePillSwitch(autoCard, 80, "Auto spin", "Roll & GearRoll • 0.8s")
+local _, antiafkLbl, _, antiafkBtn, antiafkKnob, antiafkRowStroke = makePillSwitch(autoCard, 128, "Anti-AFK", nil)
 
-local autospinBtn = Instance.new("TextButton")
-autospinBtn.Size = UDim2.new(1, -28, 0, 40)
-autospinBtn.Position = UDim2.new(0, 14, 0, 242)
-autospinBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-autospinBtn.Text = "AUTOSPIN : OFF (0.8S)"
-autospinBtn.TextColor3 = THEMES.CYBERPUNK.text
-autospinBtn.Font = Enum.Font.GothamBold
-autospinBtn.TextSize = 13
-autospinBtn.ZIndex = 10
-autospinBtn.Parent = mainPage
-round(autospinBtn, 10)
-local autospinStroke = stroke(autospinBtn, THEMES.CYBERPUNK.accent, 1, 0.65)
+local infoCard = Instance.new("Frame")
+infoCard.Size = UDim2.new(1, 0, 0, 100)
+infoCard.Position = UDim2.new(0, 0, 0, 194)
+infoCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+infoCard.BorderSizePixel = 0
+infoCard.ZIndex = 5
+infoCard.Parent = rightCol
+round(infoCard, 10)
+local infoStroke = stroke(infoCard, THEMES.CYBERPUNK.stroke, 1, 0.15)
 
-local antiafkBtn = Instance.new("TextButton")
-antiafkBtn.Size = UDim2.new(1, -28, 0, 40)
-antiafkBtn.Position = UDim2.new(0, 14, 0, 288)
-antiafkBtn.BackgroundColor3 = THEMES.CYBERPUNK.accent
-antiafkBtn.Text = "ANTI-AFK : ON"
-antiafkBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
-antiafkBtn.Font = Enum.Font.GothamBold
-antiafkBtn.TextSize = 13
-antiafkBtn.ZIndex = 10
-antiafkBtn.Parent = mainPage
-round(antiafkBtn, 10)
-local antiafkStroke = stroke(antiafkBtn, THEMES.CYBERPUNK.accent, 1, 0.35)
+local infoTitle = Instance.new("TextLabel")
+infoTitle.Size = UDim2.new(1, -20, 0, 18)
+infoTitle.Position = UDim2.new(0, 10, 0, 8)
+infoTitle.BackgroundTransparency = 1
+infoTitle.Text = "How it works"
+infoTitle.TextColor3 = THEMES.CYBERPUNK.text
+infoTitle.Font = Enum.Font.GothamBold
+infoTitle.TextSize = 11
+infoTitle.TextXAlignment = Enum.TextXAlignment.Left
+infoTitle.ZIndex = 6
+infoTitle.Parent = infoCard
 
-local crateBtn = Instance.new("TextButton")
-crateBtn.Size = UDim2.new(0.5, -18, 0, 42)
-crateBtn.Position = UDim2.new(0, 14, 0, 336)
-crateBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-crateBtn.Text = "TP CRATE"
-crateBtn.TextColor3 = THEMES.CYBERPUNK.accent
-crateBtn.Font = Enum.Font.GothamBold
-crateBtn.TextSize = 13
-crateBtn.ZIndex = 10
-crateBtn.Parent = mainPage
-round(crateBtn, 10)
-stroke(crateBtn, THEMES.CYBERPUNK.accent, 1, 0.55)
-
-local returnBtn = Instance.new("TextButton")
-returnBtn.Size = UDim2.new(0.5, -18, 0, 42)
-returnBtn.Position = UDim2.new(0.5, 4, 0, 336)
-returnBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-returnBtn.Text = "TP RETURN"
-returnBtn.TextColor3 = THEMES.CYBERPUNK.secondary
-returnBtn.Font = Enum.Font.GothamBold
-returnBtn.TextSize = 13
-returnBtn.ZIndex = 10
-returnBtn.Parent = mainPage
-round(returnBtn, 10)
-stroke(returnBtn, THEMES.CYBERPUNK.secondary, 1, 0.55)
+local infoBody = Instance.new("TextLabel")
+infoBody.Size = UDim2.new(1, -20, 1, -30)
+infoBody.Position = UDim2.new(0, 10, 0, 26)
+infoBody.BackgroundTransparency = 1
+infoBody.Text = "Collects crates, auto-dismisses crate popups while keeping other GUIs visible, and cycles roll remotes."
+infoBody.TextColor3 = THEMES.CYBERPUNK.muted
+infoBody.Font = Enum.Font.Gotham
+infoBody.TextSize = 10
+infoBody.TextWrapped = true
+infoBody.TextXAlignment = Enum.TextXAlignment.Left
+infoBody.TextYAlignment = Enum.TextYAlignment.Top
+infoBody.ZIndex = 6
+infoBody.Parent = infoCard
 
 local settingsPage = Instance.new("Frame")
-settingsPage.Size = UDim2.new(1, 0, 1, -50)
-settingsPage.Position = UDim2.new(0, 0, 0, 50)
+settingsPage.Size = UDim2.new(1, -153, 1, -53)
+settingsPage.Position = UDim2.new(0, 153, 0, 53)
 settingsPage.BackgroundTransparency = 1
 settingsPage.Visible = false
 settingsPage.Active = false
+settingsPage.ZIndex = 4
 settingsPage.Parent = box
 
 local themeCard = Instance.new("Frame")
-themeCard.Size = UDim2.new(1, -28, 0, 386)
-themeCard.Position = UDim2.new(0, 14, 0, 2)
+themeCard.Size = UDim2.new(1, -24, 1, -24)
+themeCard.Position = UDim2.new(0, 12, 0, 12)
 themeCard.BackgroundColor3 = THEMES.CYBERPUNK.card
 themeCard.BorderSizePixel = 0
-themeCard.Active = false
+themeCard.ZIndex = 5
 themeCard.Parent = settingsPage
-round(themeCard, 12)
-local themeStroke = stroke(themeCard, THEMES.CYBERPUNK.accent, 1, 0.65)
+round(themeCard, 10)
+local themeStroke = stroke(themeCard, THEMES.CYBERPUNK.stroke, 1, 0.15)
 
 local settingsTitle = Instance.new("TextLabel")
-settingsTitle.Size = UDim2.new(1, -24, 0, 26)
-settingsTitle.Position = UDim2.new(0, 12, 0, 12)
+settingsTitle.Size = UDim2.new(1, -24, 0, 20)
+settingsTitle.Position = UDim2.new(0, 12, 0, 10)
 settingsTitle.BackgroundTransparency = 1
-settingsTitle.Text = "THEME SETTINGS"
-settingsTitle.TextColor3 = THEMES.CYBERPUNK.cta
-settingsTitle.Font = Enum.Font.GothamBlack
-settingsTitle.TextSize = 14
+settingsTitle.Text = "Themes"
+settingsTitle.TextColor3 = THEMES.CYBERPUNK.text
+settingsTitle.Font = Enum.Font.GothamBold
+settingsTitle.TextSize = 12
 settingsTitle.TextXAlignment = Enum.TextXAlignment.Left
+settingsTitle.ZIndex = 6
 settingsTitle.Parent = themeCard
 
 local activeThemeLbl = Instance.new("TextLabel")
-activeThemeLbl.Size = UDim2.new(1, -24, 0, 20)
-activeThemeLbl.Position = UDim2.new(0, 12, 0, 38)
+activeThemeLbl.Size = UDim2.new(1, -24, 0, 16)
+activeThemeLbl.Position = UDim2.new(0, 12, 0, 28)
 activeThemeLbl.BackgroundTransparency = 1
-activeThemeLbl.Text = "ACTIVE: CYBERPUNK"
+activeThemeLbl.Text = "Active: CYBERPUNK"
 activeThemeLbl.TextColor3 = THEMES.CYBERPUNK.accent
-activeThemeLbl.Font = Enum.Font.GothamBold
-activeThemeLbl.TextSize = 11
+activeThemeLbl.Font = Enum.Font.GothamMedium
+activeThemeLbl.TextSize = 10
 activeThemeLbl.TextXAlignment = Enum.TextXAlignment.Left
+activeThemeLbl.ZIndex = 6
 activeThemeLbl.Parent = themeCard
 
-local cyberBtn = Instance.new("TextButton")
-cyberBtn.Size = UDim2.new(1, -24, 0, 62)
-cyberBtn.Position = UDim2.new(0, 12, 0, 72)
-cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
-cyberBtn.Text = "CYBERPUNK"
-cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-cyberBtn.Font = Enum.Font.GothamBlack
-cyberBtn.TextSize = 16
-cyberBtn.ZIndex = 10
-cyberBtn.Parent = themeCard
-round(cyberBtn, 11)
+local function makeThemeButton(yPos, labelText)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -24, 0, 62)
+	btn.Position = UDim2.new(0, 12, 0, yPos)
+	btn.BackgroundColor3 = THEMES.CYBERPUNK.row
+	btn.Text = labelText
+	btn.TextColor3 = THEMES.CYBERPUNK.text
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.AutoButtonColor = false
+	btn.ZIndex = 6
+	btn.Parent = themeCard
+	round(btn, 9)
+	local bStroke = stroke(btn, THEMES.CYBERPUNK.stroke, 1, 0.4)
+	return btn, bStroke
+end
 
-local xmasBtn = Instance.new("TextButton")
-xmasBtn.Size = UDim2.new(1, -24, 0, 62)
-xmasBtn.Position = UDim2.new(0, 12, 0, 144)
-xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-xmasBtn.Text = "CHRISTMAS"
-xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-xmasBtn.Font = Enum.Font.GothamBlack
-xmasBtn.TextSize = 16
-xmasBtn.ZIndex = 10
-xmasBtn.Parent = themeCard
-round(xmasBtn, 11)
+local cyberBtn, cyberStroke = makeThemeButton(52, "Cyberpunk  •  Slate & Electric Blue")
+local xmasBtn, xmasStroke = makeThemeButton(122, "Christmas  •  Pine & Emerald")
+local hwnBtn, hwnStroke = makeThemeButton(192, "Halloween  •  Nightshade & Amber")
+local SPIN_CALLS = {
+	{ remote = "Roll", args = { { a = 5, v = "n" } } },
+	{ remote = "GearRoll", args = { { a = 8, v = "n" } } },
+	{ remote = "Roll", args = { { a = 1, v = "n" } } },
+	{ remote = "Roll", args = { { a = 1, v = "g" } } },
+	{ remote = "GearRoll", args = { { a = 8, v = "g" } } },
+}
 
-local hwnBtn = Instance.new("TextButton")
-hwnBtn.Size = UDim2.new(1, -24, 0, 62)
-hwnBtn.Position = UDim2.new(0, 12, 0, 216)
-hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-hwnBtn.Text = "HALLOWEEN"
-hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-hwnBtn.Font = Enum.Font.GothamBlack
-hwnBtn.TextSize = 16
-hwnBtn.ZIndex = 10
-hwnBtn.Parent = themeCard
-round(hwnBtn, 11)
+local function setSwitchVisual(track, knob, isOn, t, activeCol)
+	if not track or not knob then return end
+	track.BackgroundColor3 = isOn and (activeCol or t.switchOn) or t.switchOff
+	knob.Position = isOn and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+end
+
 local function refreshSpeed()
 	local t = THEMES[currentTheme]
 	speedMult = math.clamp(math.floor(speedMult * 10 + 0.5) / 10, 0.5, 4.0)
 	if barFill then
-		barFill.Size = UDim2.new(math.clamp((speedMult - 0.5) / 3.5, 0.05, 1), 0, 1, 0)
+		barFill.Size = UDim2.new(math.clamp((speedMult - 0.5) / 3.5, 0.06, 1), 0, 1, 0)
+		barFill.BackgroundColor3 = t.accent
 	end
 	if speedReadout then
-		speedReadout.Text = string.format("SPD %.1fx  |  WAIT %.1fs", speedMult, getDelay())
+		speedReadout.Text = string.format("%.1fx  •  Wait %.1fs", speedMult, getDelay())
 	end
-	if barLbl then
-		barLbl.Text = string.format("%.1fx", speedMult)
-	end
-	local col = speedMult < 0.9 and t.secondary or (speedMult > 1.6 and t.cta or t.accent)
 	if modeTag then
 		modeTag.Text = speedMult < 0.9 and "SLOW" or (speedMult > 1.6 and "TURBO" or "NORMAL")
-		modeTag.TextColor3 = col
+		modeTag.TextColor3 = speedMult < 0.9 and t.secondary or (speedMult > 1.6 and t.secondary or t.accent)
 	end
-	if barFill then barFill.BackgroundColor3 = col end
-	if speedReadout then speedReadout.TextColor3 = col end
 end
 
 local function refreshLoopButtons()
 	local t = THEMES[currentTheme]
-	if toggleBtn then
+	setSwitchVisual(toggleBtn, toggleKnob, running, t, t.switchOn)
+	setSwitchVisual(gearLoopBtn, gearKnob, gearRunning, t, t.secondary)
+	if autoRowStroke then autoRowStroke.Transparency = running and 0.15 or 0.45 end
+	if gearRowStroke then gearRowStroke.Transparency = gearRunning and 0.15 or 0.45 end
+
+	if statusBadge then
 		if running then
-			toggleBtn.Text = "STOP AUTO LOOP"
-			toggleBtn.BackgroundColor3 = t.secondary
-			toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+			statusBadge.Text = "AUTO"
+			statusBadge.TextColor3 = Color3.new(1, 1, 1)
+			statusBadge.BackgroundColor3 = t.switchOn
+		elseif gearRunning then
+			statusBadge.Text = "GEAR"
+			statusBadge.TextColor3 = Color3.new(1, 1, 1)
+			statusBadge.BackgroundColor3 = t.secondary
 		else
-			toggleBtn.Text = "START AUTO LOOP"
-			toggleBtn.BackgroundColor3 = t.cta
-			toggleBtn.TextColor3 = t.ctaText
+			statusBadge.Text = "IDLE"
+			statusBadge.TextColor3 = t.muted
+			statusBadge.BackgroundColor3 = t.row
 		end
 	end
-	if gearLoopBtn then
-		if gearRunning then
-			gearLoopBtn.Text = "STOP LOOP GEAR"
-			gearLoopBtn.BackgroundColor3 = t.secondary
-			gearLoopBtn.TextColor3 = Color3.new(1, 1, 1)
-			if gearLoopStroke then
-				gearLoopStroke.Color = t.secondary
-				gearLoopStroke.Transparency = 0.2
-			end
-		else
-			gearLoopBtn.Text = "START LOOP GEAR"
-			gearLoopBtn.BackgroundColor3 = t.btn
-			gearLoopBtn.TextColor3 = t.accent
-			if gearLoopStroke then
-				gearLoopStroke.Color = t.accent
-				gearLoopStroke.Transparency = 0.45
-			end
-		end
+	if footerTag then
+		footerTag.Text = running and "HUD v2  •  Auto Loop" or (gearRunning and "HUD v2  •  Gear 2s/9s" or "HUD v2  •  Ready")
 	end
+end
+
+local function refreshToggleStates()
+	local t = THEMES[currentTheme]
+	setSwitchVisual(rebirthBtn, rebirthKnob, autoRebirth, t, t.secondary)
+	setSwitchVisual(autospinBtn, autospinKnob, autoSpin, t, t.switchOn)
+	setSwitchVisual(antiafkBtn, antiafkKnob, antiAfk, t, t.switchOn)
+	if rebirthRowStroke then rebirthRowStroke.Transparency = autoRebirth and 0.15 or 0.45 end
+	if autospinRowStroke then autospinRowStroke.Transparency = autoSpin and 0.15 or 0.45 end
+	if antiafkRowStroke then antiafkRowStroke.Transparency = antiAfk and 0.15 or 0.45 end
+end
+
+local function syncTabVisuals()
+	local t = THEMES[currentTheme]
+	if activeTab == "FARM" then
+		if mainPage then mainPage.Visible = true end
+		if settingsPage then settingsPage.Visible = false end
+		if farmNavBtn then
+			farmNavBtn.BackgroundColor3 = t.row
+			farmNavBtn.BackgroundTransparency = 0
+			farmNavBtn.TextColor3 = t.text
+		end
+		if farmNavBar then farmNavBar.Visible = true; farmNavBar.BackgroundColor3 = t.accent end
+		if settingsNavBtn then
+			settingsNavBtn.BackgroundTransparency = 1
+			settingsNavBtn.TextColor3 = t.muted
+		end
+		if settingsNavBar then settingsNavBar.Visible = false end
+		if pageTitleLbl then pageTitleLbl.Text = "Farm" end
+		if pageSubLbl then pageSubLbl.Text = "Crate & Gear Automation" end
+	else
+		if mainPage then mainPage.Visible = false end
+		if settingsPage then settingsPage.Visible = true end
+		if settingsNavBtn then
+			settingsNavBtn.BackgroundColor3 = t.row
+			settingsNavBtn.BackgroundTransparency = 0
+			settingsNavBtn.TextColor3 = t.text
+		end
+		if settingsNavBar then settingsNavBar.Visible = true; settingsNavBar.BackgroundColor3 = t.accent end
+		if farmNavBtn then
+			farmNavBtn.BackgroundTransparency = 1
+			farmNavBtn.TextColor3 = t.muted
+		end
+		if farmNavBar then farmNavBar.Visible = false end
+		if pageTitleLbl then pageTitleLbl.Text = "Settings" end
+		if pageSubLbl then pageSubLbl.Text = "Theme Presets & UI" end
+	end
+end
+
+local function applySearchFilter(query)
+	local q = string.lower((query or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+	local function match(text)
+		return q == "" or string.find(string.lower(text or ""), q, 1, true) ~= nil
+	end
+	if autoRow then autoRow.Visible = match("auto loop crate return") end
+	if gearRow then gearRow.Visible = match("loop gear 2s 9s") end
+	if tpRow then tpRow.Visible = match("tp crate return teleport") end
+	if speedCard then speedCard.Visible = match("loop speed wait delay") end
+	if rebirthBtn and rebirthBtn.Parent then rebirthBtn.Parent.Visible = match("auto rebirth") end
+	if autospinBtn and autospinBtn.Parent then autospinBtn.Parent.Visible = match("auto spin roll gearroll") end
+	if antiafkBtn and antiafkBtn.Parent then antiafkBtn.Parent.Visible = match("anti-afk protection") end
 end
 
 local function setMinimized(state)
@@ -583,111 +901,57 @@ local function applyTheme(name)
 	currentTheme = THEMES[name] and name or "CYBERPUNK"
 	local t = THEMES[currentTheme]
 	if box then box.BackgroundColor3 = t.box end
-	if boxGrad then boxGrad.Color = ColorSequence.new(t.boxGradTop, t.boxGradBot) end
 	if boxStroke then boxStroke.Color = t.stroke end
-	if miniCircle then
-		miniCircle.BackgroundColor3 = t.box
-		miniCircle.TextColor3 = t.cta
-	end
-	if miniStroke then miniStroke.Color = t.stroke end
-	if headerLine then headerLine.BackgroundColor3 = t.stroke end
-	if statsCard then statsCard.BackgroundColor3 = t.card end
-	if statsStroke then statsStroke.Color = t.accent end
-	if themeCard then themeCard.BackgroundColor3 = t.card end
-	if themeStroke then themeStroke.Color = t.accent end
-	if barTrack then barTrack.BackgroundColor3 = t.box end
-	if titleLbl then titleLbl.TextColor3 = t.cta end
-	if subLbl then subLbl.TextColor3 = t.muted end
-	if minBtn then
-		minBtn.BackgroundColor3 = t.btn
-		minBtn.TextColor3 = t.cta
-	end
-	if minStroke then minStroke.Color = t.cta end
-	if tabBtn then
-		tabBtn.BackgroundColor3 = t.btn
-		tabBtn.TextColor3 = t.accent
-	end
-	if tabStroke then tabStroke.Color = t.accent end
-	if destroyBtn then destroyBtn.BackgroundColor3 = t.secondary end
-	if decBtn then
-		decBtn.BackgroundColor3 = t.btn
-		decBtn.TextColor3 = t.secondary
-	end
-	if incBtn then
-		incBtn.BackgroundColor3 = t.btn
-		incBtn.TextColor3 = t.accent
-	end
-	if crateBtn then
-		crateBtn.BackgroundColor3 = t.btn
-		crateBtn.TextColor3 = t.accent
-	end
-	if returnBtn then
-		returnBtn.BackgroundColor3 = t.btn
-		returnBtn.TextColor3 = t.secondary
-	end
-	if settingsTitle then settingsTitle.TextColor3 = t.cta end
-	if activeThemeLbl then
-		activeThemeLbl.Text = "ACTIVE: " .. currentTheme
-		activeThemeLbl.TextColor3 = t.accent
-	end
+	if sidebar then sidebar.BackgroundColor3 = t.sidebar end
+	if sidebarRightCover then sidebarRightCover.BackgroundColor3 = t.sidebar end
+	if sidebarDivider then sidebarDivider.BackgroundColor3 = t.stroke end
+	if topBarDivider then topBarDivider.BackgroundColor3 = t.stroke end
+	if brandBadge then brandBadge.BackgroundColor3 = t.row; brandBadge.TextColor3 = t.accent end
+	if brandStroke then brandStroke.Color = t.accent end
+	if brandTitle then brandTitle.TextColor3 = t.text end
+	if brandSub then brandSub.TextColor3 = t.muted end
+	if searchBox then searchBox.BackgroundColor3 = t.row; searchBox.TextColor3 = t.text; searchBox.PlaceholderColor3 = t.muted end
+	if searchStroke then searchStroke.Color = t.stroke end
+	if footerTag then footerTag.TextColor3 = t.muted end
+	if pageTitleLbl then pageTitleLbl.TextColor3 = t.text end
+	if pageSubLbl then pageSubLbl.TextColor3 = t.muted end
+	if statusStroke then statusStroke.Color = t.stroke end
+	if minBtn then minBtn.TextColor3 = t.muted end
+	if tabBtn then tabBtn.TextColor3 = t.muted end
+	if destroyBtn then destroyBtn.TextColor3 = t.secondary end
 
-	refreshLoopButtons()
-
-	if rebirthBtn then
-		if not autoRebirth then
-			rebirthBtn.BackgroundColor3 = t.btn
-			rebirthBtn.TextColor3 = t.text
-			if rebirthStroke then rebirthStroke.Transparency = 0.65 end
-		else
-			if rebirthStroke then rebirthStroke.Transparency = 0.15 end
-		end
+	for _, c in ipairs({ loopsCard, speedCard, autoCard, infoCard, themeCard }) do
+		if c then c.BackgroundColor3 = t.card end
 	end
-	if autospinBtn then
-		if not autoSpin then
-			autospinBtn.BackgroundColor3 = t.btn
-			autospinBtn.TextColor3 = t.text
-			if autospinStroke then autospinStroke.Transparency = 0.65 end
-		else
-			if autospinStroke then autospinStroke.Transparency = 0.15 end
-		end
+	for _, s in ipairs({ loopsStroke, speedStroke, autoStroke, infoStroke, themeStroke, crateStroke, returnStroke, decStroke, incStroke }) do
+		if s then s.Color = t.stroke end
 	end
-	if antiafkBtn then
-		if antiAfk then
-			antiafkBtn.BackgroundColor3 = t.accent
-			antiafkBtn.TextColor3 = t.ctaText
-			if antiafkStroke then antiafkStroke.Transparency = 0.25 end
-		else
-			antiafkBtn.BackgroundColor3 = t.btn
-			antiafkBtn.TextColor3 = t.text
-			if antiafkStroke then antiafkStroke.Transparency = 0.65 end
-		end
+	for _, r in ipairs({ autoRow, gearRow, crateBtn, returnBtn, decBtn, incBtn, modeTag }) do
+		if r then r.BackgroundColor3 = t.row end
 	end
+	for _, lbl in ipairs({ loopsHeader, speedHeader, autoHeader, infoTitle, settingsTitle, autoLbl, gearLbl, rebirthLbl, autospinLbl, antiafkLbl, crateBtn, returnBtn, decBtn, incBtn }) do
+		if lbl then lbl.TextColor3 = t.text end
+	end
+	for _, sub in ipairs({ gearSub, speedReadout, autospinSub, infoBody }) do
+		if sub then sub.TextColor3 = t.muted end
+	end
+	if barTrack then barTrack.BackgroundColor3 = t.switchOff end
+	if miniCircle then miniCircle.BackgroundColor3 = t.card; miniCircle.TextColor3 = t.accent end
+	if miniStroke then miniStroke.Color = t.accent end
+	if activeThemeLbl then activeThemeLbl.Text = "Active: " .. currentTheme; activeThemeLbl.TextColor3 = t.accent end
 
 	if cyberBtn and xmasBtn and hwnBtn then
-		if currentTheme == "CYBERPUNK" then
-			cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
-			cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-			xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-			xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-			hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-			hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-		elseif currentTheme == "CHRISTMAS" then
-			cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
-			cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
-			xmasBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-			xmasBtn.TextColor3 = Color3.fromRGB(9, 20, 14)
-			hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-			hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-		else
-			cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
-			cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
-			xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-			xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-			hwnBtn.BackgroundColor3 = Color3.fromRGB(255, 122, 0)
-			hwnBtn.TextColor3 = Color3.fromRGB(21, 14, 31)
-		end
+		cyberBtn.BackgroundColor3 = t.row; cyberBtn.TextColor3 = t.text
+		xmasBtn.BackgroundColor3 = t.row; xmasBtn.TextColor3 = t.text
+		hwnBtn.BackgroundColor3 = t.row; hwnBtn.TextColor3 = t.text
+		if cyberStroke then cyberStroke.Color = currentTheme == "CYBERPUNK" and t.accent or t.stroke; cyberStroke.Transparency = currentTheme == "CYBERPUNK" and 0.1 or 0.5 end
+		if xmasStroke then xmasStroke.Color = currentTheme == "CHRISTMAS" and t.accent or t.stroke; xmasStroke.Transparency = currentTheme == "CHRISTMAS" and 0.1 or 0.5 end
+		if hwnStroke then hwnStroke.Color = currentTheme == "HALLOWEEN" and t.accent or t.stroke; hwnStroke.Transparency = currentTheme == "HALLOWEEN" and 0.1 or 0.5 end
 	end
 
+	syncTabVisuals()
+	refreshLoopButtons()
+	refreshToggleStates()
 	refreshSpeed()
 end
 
@@ -776,22 +1040,17 @@ local function triggerButtonSignals(btn)
 	end
 end
 
-local function hideModalContainer(fromInst)
-	local cur = fromInst
-	local topGuiObject
-	while cur and cur ~= pg do
+local function isCratePopupText(txt)
+	local u = string.upper(txt or "")
+	return string.find(u, "CRATE SECURED", 1, true) ~= nil
+		or string.find(u, "GEAR ROLLS", 1, true) ~= nil
+end
+
+local function hideOnlyCratePopup(labelInst)
+	local cur = labelInst.Parent
+	while cur and cur ~= pg and cur.Parent ~= pg do
 		if cur:IsA("GuiObject") then
-			topGuiObject = cur
-			if cur.Visible then
-				cur.Visible = false
-			end
-		elseif cur:IsA("ScreenGui") and cur ~= sg then
-			if topGuiObject and topGuiObject.Visible then
-				topGuiObject.Visible = false
-			end
-			if cur.Enabled then
-				cur.Enabled = false
-			end
+			cur.Visible = false
 			break
 		end
 		cur = cur.Parent
@@ -803,29 +1062,24 @@ local function closeOrHideModal()
 		if not pg then return end
 		for _, o in ipairs(pg:GetDescendants()) do
 			if o ~= sg and not o:IsDescendantOf(sg) then
-				local u = string.upper((o:IsA("TextButton") or o:IsA("TextLabel")) and o.Text or "")
-				local n = string.upper(o.Name or "")
-
-				if (o:IsA("TextButton") or o:IsA("ImageButton")) and (
-					string.find(u, "CLOSE", 1, true)
-					or string.find(n, "CLOSE", 1, true)
-					or n == "X"
-				) then
-					triggerButtonSignals(o)
-					hideModalContainer(o.Parent)
-				end
-
-				if string.find(u, "CRATE SECURED", 1, true) or string.find(u, "GEAR ROLLS", 1, true) then
-					for _, child in ipairs(o.Parent and o.Parent:GetDescendants() or {}) do
-						if child:IsA("TextButton") or child:IsA("ImageButton") then
-							local cu = string.upper(child:IsA("TextButton") and child.Text or "")
-							local cn = string.upper(child.Name or "")
-							if string.find(cu, "CLOSE", 1, true) or string.find(cn, "CLOSE", 1, true) or cn == "X" then
-								triggerButtonSignals(child)
+				local txt = (o:IsA("TextButton") or o:IsA("TextLabel")) and o.Text or ""
+				if isCratePopupText(txt) then
+					local root = o.Parent
+					while root and root.Parent and root.Parent ~= pg and root.Parent:IsA("GuiObject") do
+						root = root.Parent
+					end
+					if root and root:IsA("GuiObject") then
+						for _, btn in ipairs(root:GetDescendants()) do
+							if btn:IsA("TextButton") or btn:IsA("ImageButton") then
+								local bu = string.upper(btn:IsA("TextButton") and btn.Text or "")
+								local bn = string.upper(btn.Name or "")
+								if string.find(bu, "CLOSE", 1, true) or string.find(bn, "CLOSE", 1, true) or bn == "X" then
+									triggerButtonSignals(btn)
+								end
 							end
 						end
 					end
-					hideModalContainer(o.Parent)
+					hideOnlyCratePopup(o)
 				end
 			end
 		end
@@ -887,7 +1141,15 @@ task.spawn(function()
 	while not destroyed do
 		if autoSpin then
 			pcall(function()
-				RS.Remotes.Roll:InvokeServer({ a = 5, v = "n" })
+				local remotes = RS:FindFirstChild("Remotes")
+				if remotes then
+					for _, entry in ipairs(SPIN_CALLS) do
+						local rf = remotes:FindFirstChild(entry.remote)
+						if rf and rf:IsA("RemoteFunction") then
+							rf:InvokeServer(unpack(entry.args))
+						end
+					end
+				end
 			end)
 		end
 		task.wait(0.8)
@@ -959,6 +1221,33 @@ UIS.InputChanged:Connect(function(i)
 	end
 end)
 
+if searchBox then
+	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		applySearchFilter(searchBox.Text)
+	end)
+end
+
+if farmNavBtn then
+	bindClick(farmNavBtn, function()
+		activeTab = "FARM"
+		syncTabVisuals()
+	end)
+end
+
+if settingsNavBtn then
+	bindClick(settingsNavBtn, function()
+		activeTab = "SETTINGS"
+		syncTabVisuals()
+	end)
+end
+
+if tabBtn then
+	bindClick(tabBtn, function()
+		activeTab = (activeTab == "FARM") and "SETTINGS" or "FARM"
+		syncTabVisuals()
+	end)
+end
+
 if minBtn then
 	bindClick(minBtn, function()
 		setMinimized(true)
@@ -975,22 +1264,6 @@ if miniCircle then
 	end)
 end
 
-if tabBtn and mainPage and settingsPage then
-	bindClick(tabBtn, function()
-		if activeTab == "MAIN" then
-			activeTab = "SETTINGS"
-			mainPage.Visible = false
-			settingsPage.Visible = true
-			tabBtn.Text = "MAIN"
-		else
-			activeTab = "MAIN"
-			settingsPage.Visible = false
-			mainPage.Visible = true
-			tabBtn.Text = "TAB"
-		end
-	end)
-end
-
 if cyberBtn then bindClick(cyberBtn, function() applyTheme("CYBERPUNK") end) end
 if xmasBtn then bindClick(xmasBtn, function() applyTheme("CHRISTMAS") end) end
 if hwnBtn then bindClick(hwnBtn, function() applyTheme("HALLOWEEN") end) end
@@ -1001,33 +1274,21 @@ if incBtn then bindClick(incBtn, function() speedMult = speedMult + 0.2; refresh
 if rebirthBtn then
 	bindClick(rebirthBtn, function()
 		autoRebirth = not autoRebirth
-		local t = THEMES[currentTheme]
-		rebirthBtn.Text = autoRebirth and "AUTO REBIRTH : ON" or "AUTO REBIRTH : OFF"
-		rebirthBtn.BackgroundColor3 = autoRebirth and t.secondary or t.btn
-		rebirthBtn.TextColor3 = autoRebirth and Color3.new(1, 1, 1) or t.text
-		if rebirthStroke then rebirthStroke.Transparency = autoRebirth and 0.15 or 0.65 end
+		refreshToggleStates()
 	end)
 end
 
 if autospinBtn then
 	bindClick(autospinBtn, function()
 		autoSpin = not autoSpin
-		local t = THEMES[currentTheme]
-		autospinBtn.Text = autoSpin and "AUTOSPIN : ON (0.8S)" or "AUTOSPIN : OFF (0.8S)"
-		autospinBtn.BackgroundColor3 = autoSpin and t.accent or t.btn
-		autospinBtn.TextColor3 = autoSpin and t.ctaText or t.text
-		if autospinStroke then autospinStroke.Transparency = autoSpin and 0.15 or 0.65 end
+		refreshToggleStates()
 	end)
 end
 
 if antiafkBtn then
 	bindClick(antiafkBtn, function()
 		antiAfk = not antiAfk
-		local t = THEMES[currentTheme]
-		antiafkBtn.Text = antiAfk and "ANTI-AFK : ON" or "ANTI-AFK : OFF"
-		antiafkBtn.BackgroundColor3 = antiAfk and t.accent or t.btn
-		antiafkBtn.TextColor3 = antiAfk and t.ctaText or t.text
-		if antiafkStroke then antiafkStroke.Transparency = antiAfk and 0.25 or 0.65 end
+		refreshToggleStates()
 	end)
 end
 
