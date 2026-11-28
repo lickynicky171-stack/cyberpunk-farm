@@ -35,7 +35,8 @@ local CRATE_POS = Vector3.new(13, 3, 308)
 local RETURN_POS = Vector3.new(82, 3, -137)
 local GEAR_CRATE_POS = Vector3.new(7847, 4, -4778)
 local GEAR_RETURN_POS = Vector3.new(8005, 3, -8591)
-local GEAR_WAIT_SEC = 2.5
+local GEAR_PRE_WAIT_SEC = 1.2
+local GEAR_POST_WAIT_SEC = 9.0
 local BASE_DELAY = 1.6
 local DEFAULT_POS = UDim2.new(0.26, 0, 0.08, 0)
 local TOP_CIRCLE_POS = UDim2.new(0.5, -24, 0, 12)
@@ -248,42 +249,316 @@ destroyBtn.TextSize = 14
 destroyBtn.ZIndex = 10
 destroyBtn.Parent = box
 round(destroyBtn, 8)
+local mainPage = Instance.new("Frame")
+mainPage.Size = UDim2.new(1, 0, 1, -50)
+mainPage.Position = UDim2.new(0, 0, 0, 50)
+mainPage.BackgroundTransparency = 1
+mainPage.Active = false
+mainPage.Parent = box
+
+local statsCard = Instance.new("Frame")
+statsCard.Size = UDim2.new(1, -28, 0, 80)
+statsCard.Position = UDim2.new(0, 14, 0, 2)
+statsCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+statsCard.BorderSizePixel = 0
+statsCard.Active = false
+statsCard.Parent = mainPage
+round(statsCard, 12)
+local statsStroke = stroke(statsCard, THEMES.CYBERPUNK.accent, 1, 0.65)
+
+local speedReadout = Instance.new("TextLabel")
+speedReadout.Size = UDim2.new(0.68, -8, 0, 22)
+speedReadout.Position = UDim2.new(0, 12, 0, 7)
+speedReadout.BackgroundTransparency = 1
+speedReadout.Text = "SPD 1.0x  |  WAIT 1.6s"
+speedReadout.Font = Enum.Font.GothamBold
+speedReadout.TextSize = 12
+speedReadout.TextXAlignment = Enum.TextXAlignment.Left
+speedReadout.Parent = statsCard
+
+local modeTag = Instance.new("TextLabel")
+modeTag.Size = UDim2.new(0.32, -12, 0, 22)
+modeTag.Position = UDim2.new(0.68, 0, 0, 7)
+modeTag.BackgroundTransparency = 1
+modeTag.Text = "NORMAL"
+modeTag.Font = Enum.Font.GothamBlack
+modeTag.TextSize = 11
+modeTag.TextXAlignment = Enum.TextXAlignment.Right
+modeTag.Parent = statsCard
+
+local decBtn = Instance.new("TextButton")
+decBtn.Size = UDim2.new(0, 30, 0, 34)
+decBtn.Position = UDim2.new(0, 12, 0, 36)
+decBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+decBtn.Text = "-"
+decBtn.TextColor3 = THEMES.CYBERPUNK.secondary
+decBtn.Font = Enum.Font.GothamBlack
+decBtn.TextSize = 17
+decBtn.ZIndex = 10
+decBtn.Parent = statsCard
+round(decBtn, 8)
+stroke(decBtn, THEMES.CYBERPUNK.secondary, 1, 0.6)
+
+local barTrack = Instance.new("TextButton")
+barTrack.Size = UDim2.new(1, -100, 0, 34)
+barTrack.Position = UDim2.new(0, 48, 0, 36)
+barTrack.BackgroundColor3 = THEMES.CYBERPUNK.box
+barTrack.Text = ""
+barTrack.AutoButtonColor = false
+barTrack.Active = true
+barTrack.ZIndex = 10
+barTrack.Parent = statsCard
+round(barTrack, 9)
+stroke(barTrack, THEMES.CYBERPUNK.muted, 1, 0.7)
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0.14, 0, 1, 0)
+barFill.BackgroundColor3 = THEMES.CYBERPUNK.accent
+barFill.BorderSizePixel = 0
+barFill.ZIndex = 11
+barFill.Parent = barTrack
+round(barFill, 9)
+
+local barLbl = Instance.new("TextLabel")
+barLbl.Size = UDim2.new(1, 0, 1, 0)
+barLbl.BackgroundTransparency = 1
+barLbl.Text = "1.0x"
+barLbl.TextColor3 = Color3.new(1, 1, 1)
+barLbl.Font = Enum.Font.GothamBlack
+barLbl.TextSize = 12
+barLbl.ZIndex = 12
+barLbl.Parent = barTrack
+
+local incBtn = Instance.new("TextButton")
+incBtn.Size = UDim2.new(0, 30, 0, 34)
+incBtn.Position = UDim2.new(1, -42, 0, 36)
+incBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+incBtn.Text = "+"
+incBtn.TextColor3 = THEMES.CYBERPUNK.accent
+incBtn.Font = Enum.Font.GothamBlack
+incBtn.TextSize = 17
+incBtn.ZIndex = 10
+incBtn.Parent = statsCard
+round(incBtn, 8)
+stroke(incBtn, THEMES.CYBERPUNK.accent, 1, 0.6)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -28, 0, 46)
+toggleBtn.Position = UDim2.new(0, 14, 0, 90)
+toggleBtn.BackgroundColor3 = THEMES.CYBERPUNK.cta
+toggleBtn.Text = "START AUTO LOOP"
+toggleBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
+toggleBtn.Font = Enum.Font.GothamBlack
+toggleBtn.TextSize = 14
+toggleBtn.ZIndex = 10
+toggleBtn.Parent = mainPage
+round(toggleBtn, 11)
+
+local gearLoopBtn = Instance.new("TextButton")
+gearLoopBtn.Size = UDim2.new(1, -28, 0, 46)
+gearLoopBtn.Position = UDim2.new(0, 14, 0, 142)
+gearLoopBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+gearLoopBtn.Text = "START LOOP GEAR"
+gearLoopBtn.TextColor3 = THEMES.CYBERPUNK.accent
+gearLoopBtn.Font = Enum.Font.GothamBlack
+gearLoopBtn.TextSize = 14
+gearLoopBtn.ZIndex = 10
+gearLoopBtn.Parent = mainPage
+round(gearLoopBtn, 11)
+local gearLoopStroke = stroke(gearLoopBtn, THEMES.CYBERPUNK.accent, 1.2, 0.45)
+
+local rebirthBtn = Instance.new("TextButton")
+rebirthBtn.Size = UDim2.new(1, -28, 0, 40)
+rebirthBtn.Position = UDim2.new(0, 14, 0, 196)
+rebirthBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+rebirthBtn.Text = "AUTO REBIRTH : OFF"
+rebirthBtn.TextColor3 = THEMES.CYBERPUNK.text
+rebirthBtn.Font = Enum.Font.GothamBold
+rebirthBtn.TextSize = 13
+rebirthBtn.ZIndex = 10
+rebirthBtn.Parent = mainPage
+round(rebirthBtn, 10)
+local rebirthStroke = stroke(rebirthBtn, THEMES.CYBERPUNK.secondary, 1, 0.65)
+
+local autospinBtn = Instance.new("TextButton")
+autospinBtn.Size = UDim2.new(1, -28, 0, 40)
+autospinBtn.Position = UDim2.new(0, 14, 0, 242)
+autospinBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+autospinBtn.Text = "AUTOSPIN : OFF (0.8S)"
+autospinBtn.TextColor3 = THEMES.CYBERPUNK.text
+autospinBtn.Font = Enum.Font.GothamBold
+autospinBtn.TextSize = 13
+autospinBtn.ZIndex = 10
+autospinBtn.Parent = mainPage
+round(autospinBtn, 10)
+local autospinStroke = stroke(autospinBtn, THEMES.CYBERPUNK.accent, 1, 0.65)
+
+local antiafkBtn = Instance.new("TextButton")
+antiafkBtn.Size = UDim2.new(1, -28, 0, 40)
+antiafkBtn.Position = UDim2.new(0, 14, 0, 288)
+antiafkBtn.BackgroundColor3 = THEMES.CYBERPUNK.accent
+antiafkBtn.Text = "ANTI-AFK : ON"
+antiafkBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
+antiafkBtn.Font = Enum.Font.GothamBold
+antiafkBtn.TextSize = 13
+antiafkBtn.ZIndex = 10
+antiafkBtn.Parent = mainPage
+round(antiafkBtn, 10)
+local antiafkStroke = stroke(antiafkBtn, THEMES.CYBERPUNK.accent, 1, 0.35)
+
+local crateBtn = Instance.new("TextButton")
+crateBtn.Size = UDim2.new(0.5, -18, 0, 42)
+crateBtn.Position = UDim2.new(0, 14, 0, 336)
+crateBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+crateBtn.Text = "TP CRATE"
+crateBtn.TextColor3 = THEMES.CYBERPUNK.accent
+crateBtn.Font = Enum.Font.GothamBold
+crateBtn.TextSize = 13
+crateBtn.ZIndex = 10
+crateBtn.Parent = mainPage
+round(crateBtn, 10)
+stroke(crateBtn, THEMES.CYBERPUNK.accent, 1, 0.55)
+
+local returnBtn = Instance.new("TextButton")
+returnBtn.Size = UDim2.new(0.5, -18, 0, 42)
+returnBtn.Position = UDim2.new(0.5, 4, 0, 336)
+returnBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+returnBtn.Text = "TP RETURN"
+returnBtn.TextColor3 = THEMES.CYBERPUNK.secondary
+returnBtn.Font = Enum.Font.GothamBold
+returnBtn.TextSize = 13
+returnBtn.ZIndex = 10
+returnBtn.Parent = mainPage
+round(returnBtn, 10)
+stroke(returnBtn, THEMES.CYBERPUNK.secondary, 1, 0.55)
+
+local settingsPage = Instance.new("Frame")
+settingsPage.Size = UDim2.new(1, 0, 1, -50)
+settingsPage.Position = UDim2.new(0, 0, 0, 50)
+settingsPage.BackgroundTransparency = 1
+settingsPage.Visible = false
+settingsPage.Active = false
+settingsPage.Parent = box
+
+local themeCard = Instance.new("Frame")
+themeCard.Size = UDim2.new(1, -28, 0, 386)
+themeCard.Position = UDim2.new(0, 14, 0, 2)
+themeCard.BackgroundColor3 = THEMES.CYBERPUNK.card
+themeCard.BorderSizePixel = 0
+themeCard.Active = false
+themeCard.Parent = settingsPage
+round(themeCard, 12)
+local themeStroke = stroke(themeCard, THEMES.CYBERPUNK.accent, 1, 0.65)
+
+local settingsTitle = Instance.new("TextLabel")
+settingsTitle.Size = UDim2.new(1, -24, 0, 26)
+settingsTitle.Position = UDim2.new(0, 12, 0, 12)
+settingsTitle.BackgroundTransparency = 1
+settingsTitle.Text = "THEME SETTINGS"
+settingsTitle.TextColor3 = THEMES.CYBERPUNK.cta
+settingsTitle.Font = Enum.Font.GothamBlack
+settingsTitle.TextSize = 14
+settingsTitle.TextXAlignment = Enum.TextXAlignment.Left
+settingsTitle.Parent = themeCard
+
+local activeThemeLbl = Instance.new("TextLabel")
+activeThemeLbl.Size = UDim2.new(1, -24, 0, 20)
+activeThemeLbl.Position = UDim2.new(0, 12, 0, 38)
+activeThemeLbl.BackgroundTransparency = 1
+activeThemeLbl.Text = "ACTIVE: CYBERPUNK"
+activeThemeLbl.TextColor3 = THEMES.CYBERPUNK.accent
+activeThemeLbl.Font = Enum.Font.GothamBold
+activeThemeLbl.TextSize = 11
+activeThemeLbl.TextXAlignment = Enum.TextXAlignment.Left
+activeThemeLbl.Parent = themeCard
+
+local cyberBtn = Instance.new("TextButton")
+cyberBtn.Size = UDim2.new(1, -24, 0, 62)
+cyberBtn.Position = UDim2.new(0, 12, 0, 72)
+cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
+cyberBtn.Text = "CYBERPUNK"
+cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+cyberBtn.Font = Enum.Font.GothamBlack
+cyberBtn.TextSize = 16
+cyberBtn.ZIndex = 10
+cyberBtn.Parent = themeCard
+round(cyberBtn, 11)
+
+local xmasBtn = Instance.new("TextButton")
+xmasBtn.Size = UDim2.new(1, -24, 0, 62)
+xmasBtn.Position = UDim2.new(0, 12, 0, 144)
+xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
+xmasBtn.Text = "CHRISTMAS"
+xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
+xmasBtn.Font = Enum.Font.GothamBlack
+xmasBtn.TextSize = 16
+xmasBtn.ZIndex = 10
+xmasBtn.Parent = themeCard
+round(xmasBtn, 11)
+
+local hwnBtn = Instance.new("TextButton")
+hwnBtn.Size = UDim2.new(1, -24, 0, 62)
+hwnBtn.Position = UDim2.new(0, 12, 0, 216)
+hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
+hwnBtn.Text = "HALLOWEEN"
+hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
+hwnBtn.Font = Enum.Font.GothamBlack
+hwnBtn.TextSize = 16
+hwnBtn.ZIndex = 10
+hwnBtn.Parent = themeCard
+round(hwnBtn, 11)
 local function refreshSpeed()
 	local t = THEMES[currentTheme]
 	speedMult = math.clamp(math.floor(speedMult * 10 + 0.5) / 10, 0.5, 4.0)
-	barFill.Size = UDim2.new(math.clamp((speedMult - 0.5) / 3.5, 0.05, 1), 0, 1, 0)
-	speedReadout.Text = string.format("SPD %.1fx  |  WAIT %.1fs", speedMult, getDelay())
-	barLbl.Text = string.format("%.1fx", speedMult)
+	if barFill then
+		barFill.Size = UDim2.new(math.clamp((speedMult - 0.5) / 3.5, 0.05, 1), 0, 1, 0)
+	end
+	if speedReadout then
+		speedReadout.Text = string.format("SPD %.1fx  |  WAIT %.1fs", speedMult, getDelay())
+	end
+	if barLbl then
+		barLbl.Text = string.format("%.1fx", speedMult)
+	end
 	local col = speedMult < 0.9 and t.secondary or (speedMult > 1.6 and t.cta or t.accent)
-	modeTag.Text = speedMult < 0.9 and "SLOW" or (speedMult > 1.6 and "TURBO" or "NORMAL")
-	modeTag.TextColor3 = col
-	barFill.BackgroundColor3 = col
-	speedReadout.TextColor3 = col
+	if modeTag then
+		modeTag.Text = speedMult < 0.9 and "SLOW" or (speedMult > 1.6 and "TURBO" or "NORMAL")
+		modeTag.TextColor3 = col
+	end
+	if barFill then barFill.BackgroundColor3 = col end
+	if speedReadout then speedReadout.TextColor3 = col end
 end
 
 local function refreshLoopButtons()
 	local t = THEMES[currentTheme]
-	if running then
-		toggleBtn.Text = "STOP AUTO LOOP"
-		toggleBtn.BackgroundColor3 = t.secondary
-		toggleBtn.TextColor3 = Color3.new(1, 1, 1)
-	else
-		toggleBtn.Text = "START AUTO LOOP"
-		toggleBtn.BackgroundColor3 = t.cta
-		toggleBtn.TextColor3 = t.ctaText
+	if toggleBtn then
+		if running then
+			toggleBtn.Text = "STOP AUTO LOOP"
+			toggleBtn.BackgroundColor3 = t.secondary
+			toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+		else
+			toggleBtn.Text = "START AUTO LOOP"
+			toggleBtn.BackgroundColor3 = t.cta
+			toggleBtn.TextColor3 = t.ctaText
+		end
 	end
-	if gearRunning then
-		gearLoopBtn.Text = "STOP LOOP GEAR"
-		gearLoopBtn.BackgroundColor3 = t.secondary
-		gearLoopBtn.TextColor3 = Color3.new(1, 1, 1)
-		gearLoopStroke.Color = t.secondary
-		gearLoopStroke.Transparency = 0.2
-	else
-		gearLoopBtn.Text = "START LOOP GEAR"
-		gearLoopBtn.BackgroundColor3 = t.btn
-		gearLoopBtn.TextColor3 = t.accent
-		gearLoopStroke.Color = t.accent
-		gearLoopStroke.Transparency = 0.45
+	if gearLoopBtn then
+		if gearRunning then
+			gearLoopBtn.Text = "STOP LOOP GEAR"
+			gearLoopBtn.BackgroundColor3 = t.secondary
+			gearLoopBtn.TextColor3 = Color3.new(1, 1, 1)
+			if gearLoopStroke then
+				gearLoopStroke.Color = t.secondary
+				gearLoopStroke.Transparency = 0.2
+			end
+		else
+			gearLoopBtn.Text = "START LOOP GEAR"
+			gearLoopBtn.BackgroundColor3 = t.btn
+			gearLoopBtn.TextColor3 = t.accent
+			if gearLoopStroke then
+				gearLoopStroke.Color = t.accent
+				gearLoopStroke.Transparency = 0.45
+			end
+		end
 	end
 end
 
@@ -293,104 +568,128 @@ local function setMinimized(state)
 	draggingBox = false
 	draggingCircle = false
 	if minimized then
-		box.Visible = false
-		miniCircle.Position = TOP_CIRCLE_POS
-		miniCircle.Visible = true
+		if box then box.Visible = false end
+		if miniCircle then
+			miniCircle.Position = TOP_CIRCLE_POS
+			miniCircle.Visible = true
+		end
 	else
-		miniCircle.Visible = false
-		box.Visible = true
+		if miniCircle then miniCircle.Visible = false end
+		if box then box.Visible = true end
 	end
 end
 
 local function applyTheme(name)
-	currentTheme = name
-	local t = THEMES[name]
-	box.BackgroundColor3 = t.box
-	boxGrad.Color = ColorSequence.new(t.boxGradTop, t.boxGradBot)
-	boxStroke.Color = t.stroke
-	miniCircle.BackgroundColor3 = t.box
-	miniCircle.TextColor3 = t.cta
-	miniStroke.Color = t.stroke
-	headerLine.BackgroundColor3 = t.stroke
-	statsCard.BackgroundColor3 = t.card
-	statsStroke.Color = t.accent
-	themeCard.BackgroundColor3 = t.card
-	themeStroke.Color = t.accent
-	barTrack.BackgroundColor3 = t.box
-	titleLbl.TextColor3 = t.cta
-	subLbl.TextColor3 = t.muted
-	minBtn.BackgroundColor3 = t.btn
-	minBtn.TextColor3 = t.cta
-	minStroke.Color = t.cta
-	tabBtn.BackgroundColor3 = t.btn
-	tabBtn.TextColor3 = t.accent
-	tabStroke.Color = t.accent
-	destroyBtn.BackgroundColor3 = t.secondary
-	decBtn.BackgroundColor3 = t.btn
-	decBtn.TextColor3 = t.secondary
-	incBtn.BackgroundColor3 = t.btn
-	incBtn.TextColor3 = t.accent
-	crateBtn.BackgroundColor3 = t.btn
-	crateBtn.TextColor3 = t.accent
-	returnBtn.BackgroundColor3 = t.btn
-	returnBtn.TextColor3 = t.secondary
-	settingsTitle.TextColor3 = t.cta
-	activeThemeLbl.Text = "ACTIVE: " .. name
-	activeThemeLbl.TextColor3 = t.accent
+	currentTheme = THEMES[name] and name or "CYBERPUNK"
+	local t = THEMES[currentTheme]
+	if box then box.BackgroundColor3 = t.box end
+	if boxGrad then boxGrad.Color = ColorSequence.new(t.boxGradTop, t.boxGradBot) end
+	if boxStroke then boxStroke.Color = t.stroke end
+	if miniCircle then
+		miniCircle.BackgroundColor3 = t.box
+		miniCircle.TextColor3 = t.cta
+	end
+	if miniStroke then miniStroke.Color = t.stroke end
+	if headerLine then headerLine.BackgroundColor3 = t.stroke end
+	if statsCard then statsCard.BackgroundColor3 = t.card end
+	if statsStroke then statsStroke.Color = t.accent end
+	if themeCard then themeCard.BackgroundColor3 = t.card end
+	if themeStroke then themeStroke.Color = t.accent end
+	if barTrack then barTrack.BackgroundColor3 = t.box end
+	if titleLbl then titleLbl.TextColor3 = t.cta end
+	if subLbl then subLbl.TextColor3 = t.muted end
+	if minBtn then
+		minBtn.BackgroundColor3 = t.btn
+		minBtn.TextColor3 = t.cta
+	end
+	if minStroke then minStroke.Color = t.cta end
+	if tabBtn then
+		tabBtn.BackgroundColor3 = t.btn
+		tabBtn.TextColor3 = t.accent
+	end
+	if tabStroke then tabStroke.Color = t.accent end
+	if destroyBtn then destroyBtn.BackgroundColor3 = t.secondary end
+	if decBtn then
+		decBtn.BackgroundColor3 = t.btn
+		decBtn.TextColor3 = t.secondary
+	end
+	if incBtn then
+		incBtn.BackgroundColor3 = t.btn
+		incBtn.TextColor3 = t.accent
+	end
+	if crateBtn then
+		crateBtn.BackgroundColor3 = t.btn
+		crateBtn.TextColor3 = t.accent
+	end
+	if returnBtn then
+		returnBtn.BackgroundColor3 = t.btn
+		returnBtn.TextColor3 = t.secondary
+	end
+	if settingsTitle then settingsTitle.TextColor3 = t.cta end
+	if activeThemeLbl then
+		activeThemeLbl.Text = "ACTIVE: " .. currentTheme
+		activeThemeLbl.TextColor3 = t.accent
+	end
 
 	refreshLoopButtons()
 
-	if not autoRebirth then
-		rebirthBtn.BackgroundColor3 = t.btn
-		rebirthBtn.TextColor3 = t.text
-		rebirthStroke.Transparency = 0.65
-	else
-		rebirthStroke.Transparency = 0.15
+	if rebirthBtn then
+		if not autoRebirth then
+			rebirthBtn.BackgroundColor3 = t.btn
+			rebirthBtn.TextColor3 = t.text
+			if rebirthStroke then rebirthStroke.Transparency = 0.65 end
+		else
+			if rebirthStroke then rebirthStroke.Transparency = 0.15 end
+		end
 	end
-	if not autoSpin then
-		autospinBtn.BackgroundColor3 = t.btn
-		autospinBtn.TextColor3 = t.text
-		autospinStroke.Transparency = 0.65
-	else
-		autospinStroke.Transparency = 0.15
+	if autospinBtn then
+		if not autoSpin then
+			autospinBtn.BackgroundColor3 = t.btn
+			autospinBtn.TextColor3 = t.text
+			if autospinStroke then autospinStroke.Transparency = 0.65 end
+		else
+			if autospinStroke then autospinStroke.Transparency = 0.15 end
+		end
 	end
-	if antiAfk then
-		antiafkBtn.BackgroundColor3 = t.accent
-		antiafkBtn.TextColor3 = t.ctaText
-		antiafkStroke.Transparency = 0.25
-	else
-		antiafkBtn.BackgroundColor3 = t.btn
-		antiafkBtn.TextColor3 = t.text
-		antiafkStroke.Transparency = 0.65
+	if antiafkBtn then
+		if antiAfk then
+			antiafkBtn.BackgroundColor3 = t.accent
+			antiafkBtn.TextColor3 = t.ctaText
+			if antiafkStroke then antiafkStroke.Transparency = 0.25 end
+		else
+			antiafkBtn.BackgroundColor3 = t.btn
+			antiafkBtn.TextColor3 = t.text
+			if antiafkStroke then antiafkStroke.Transparency = 0.65 end
+		end
 	end
 
-	if name == "CYBERPUNK" then
-		cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
-		cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-		xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-		hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-		hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-	elseif name == "CHRISTMAS" then
-		cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
-		cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
-		xmasBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-		xmasBtn.TextColor3 = Color3.fromRGB(9, 20, 14)
-		hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-		hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-	else
-		cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
-		cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
-		xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-		xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-		hwnBtn.BackgroundColor3 = Color3.fromRGB(255, 122, 0)
-		hwnBtn.TextColor3 = Color3.fromRGB(21, 14, 31)
+	if cyberBtn and xmasBtn and hwnBtn then
+		if currentTheme == "CYBERPUNK" then
+			cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
+			cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
+			xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
+			hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
+			hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
+		elseif currentTheme == "CHRISTMAS" then
+			cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
+			cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
+			xmasBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+			xmasBtn.TextColor3 = Color3.fromRGB(9, 20, 14)
+			hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
+			hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
+		else
+			cyberBtn.BackgroundColor3 = Color3.fromRGB(42, 18, 42)
+			cyberBtn.TextColor3 = Color3.fromRGB(255, 42, 109)
+			xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
+			xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
+			hwnBtn.BackgroundColor3 = Color3.fromRGB(255, 122, 0)
+			hwnBtn.TextColor3 = Color3.fromRGB(21, 14, 31)
+		end
 	end
 
 	refreshSpeed()
 end
-
-applyTheme("CYBERPUNK")
 
 local idleConn = lp.Idled:Connect(function()
 	if antiAfk and not destroyed then
@@ -518,15 +817,15 @@ local function handleDestroy()
 	destroyed = true
 	pcall(function()
 		if idleConn then idleConn:Disconnect() end
-		miniCircle.Visible = false
-		box.Visible = false
-		sg.Enabled = false
+		if miniCircle then miniCircle.Visible = false end
+		if box then box.Visible = false end
+		if sg then sg.Enabled = false end
 	end)
 	destroyExistingGuis()
 end
 
 local function updateBarFromX(posX)
-	if barTrack.AbsoluteSize.X > 0 then
+	if barTrack and barTrack.AbsoluteSize.X > 0 then
 		speedMult = 0.5 + math.clamp((posX - barTrack.AbsolutePosition.X) / barTrack.AbsoluteSize.X, 0, 1) * 3.5
 		refreshSpeed()
 	end
@@ -569,29 +868,35 @@ task.spawn(function()
 	end
 end)
 
-dragBar.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-		draggingBox = true
-		dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
-		dragOriginPos = typeof(box.Position) == "UDim2" and box.Position or DEFAULT_POS
-	end
-end)
+if dragBar then
+	dragBar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingBox = true
+			dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
+			dragOriginPos = (box and typeof(box.Position) == "UDim2") and box.Position or DEFAULT_POS
+		end
+	end)
+end
 
-miniCircle.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-		draggingCircle = true
-		movedCircle = false
-		dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
-		dragOriginPos = typeof(miniCircle.Position) == "UDim2" and miniCircle.Position or TOP_CIRCLE_POS
-	end
-end)
+if miniCircle then
+	miniCircle.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingCircle = true
+			movedCircle = false
+			dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
+			dragOriginPos = typeof(miniCircle.Position) == "UDim2" and miniCircle.Position or TOP_CIRCLE_POS
+		end
+	end)
+end
 
-barTrack.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-		draggingBar = true
-		updateBarFromX(i.Position.X)
-	end
-end)
+if barTrack then
+	barTrack.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingBar = true
+			updateBarFromX(i.Position.X)
+		end
+	end)
+end
 
 UIS.InputEnded:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
@@ -609,12 +914,12 @@ end)
 
 UIS.InputChanged:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
-		if draggingBox then
+		if draggingBox and box then
 			local curPos = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or dragStart
 			local delta = curPos - dragStart
 			local base = typeof(dragOriginPos) == "UDim2" and dragOriginPos or DEFAULT_POS
 			box.Position = safeUDim2(base.X.Scale, base.X.Offset + delta.X, base.Y.Scale, base.Y.Offset + delta.Y, DEFAULT_POS)
-		elseif draggingCircle then
+		elseif draggingCircle and miniCircle then
 			local curPos = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or dragStart
 			local delta = curPos - dragStart
 			if delta.Magnitude > 6 then
@@ -628,65 +933,77 @@ UIS.InputChanged:Connect(function(i)
 	end
 end)
 
-bindClick(minBtn, function()
-	setMinimized(true)
-end)
+if minBtn then
+	bindClick(minBtn, function()
+		setMinimized(true)
+	end)
+end
 
-bindClick(miniCircle, function()
-	if movedCircle then
-		movedCircle = false
-		return
-	end
-	setMinimized(not minimized)
-end)
+if miniCircle then
+	bindClick(miniCircle, function()
+		if movedCircle then
+			movedCircle = false
+			return
+		end
+		setMinimized(not minimized)
+	end)
+end
 
-bindClick(tabBtn, function()
-	if activeTab == "MAIN" then
-		activeTab = "SETTINGS"
-		mainPage.Visible = false
-		settingsPage.Visible = true
-		tabBtn.Text = "MAIN"
-	else
-		activeTab = "MAIN"
-		settingsPage.Visible = false
-		mainPage.Visible = true
-		tabBtn.Text = "TAB"
-	end
-end)
+if tabBtn and mainPage and settingsPage then
+	bindClick(tabBtn, function()
+		if activeTab == "MAIN" then
+			activeTab = "SETTINGS"
+			mainPage.Visible = false
+			settingsPage.Visible = true
+			tabBtn.Text = "MAIN"
+		else
+			activeTab = "MAIN"
+			settingsPage.Visible = false
+			mainPage.Visible = true
+			tabBtn.Text = "TAB"
+		end
+	end)
+end
 
-bindClick(cyberBtn, function() applyTheme("CYBERPUNK") end)
-bindClick(xmasBtn, function() applyTheme("CHRISTMAS") end)
-bindClick(hwnBtn, function() applyTheme("HALLOWEEN") end)
+if cyberBtn then bindClick(cyberBtn, function() applyTheme("CYBERPUNK") end) end
+if xmasBtn then bindClick(xmasBtn, function() applyTheme("CHRISTMAS") end) end
+if hwnBtn then bindClick(hwnBtn, function() applyTheme("HALLOWEEN") end) end
 
-bindClick(decBtn, function() speedMult = speedMult - 0.2; refreshSpeed() end)
-bindClick(incBtn, function() speedMult = speedMult + 0.2; refreshSpeed() end)
+if decBtn then bindClick(decBtn, function() speedMult = speedMult - 0.2; refreshSpeed() end) end
+if incBtn then bindClick(incBtn, function() speedMult = speedMult + 0.2; refreshSpeed() end) end
 
-bindClick(rebirthBtn, function()
-	autoRebirth = not autoRebirth
-	local t = THEMES[currentTheme]
-	rebirthBtn.Text = autoRebirth and "AUTO REBIRTH : ON" or "AUTO REBIRTH : OFF"
-	rebirthBtn.BackgroundColor3 = autoRebirth and t.secondary or t.btn
-	rebirthBtn.TextColor3 = autoRebirth and Color3.new(1, 1, 1) or t.text
-	rebirthStroke.Transparency = autoRebirth and 0.15 or 0.65
-end)
+if rebirthBtn then
+	bindClick(rebirthBtn, function()
+		autoRebirth = not autoRebirth
+		local t = THEMES[currentTheme]
+		rebirthBtn.Text = autoRebirth and "AUTO REBIRTH : ON" or "AUTO REBIRTH : OFF"
+		rebirthBtn.BackgroundColor3 = autoRebirth and t.secondary or t.btn
+		rebirthBtn.TextColor3 = autoRebirth and Color3.new(1, 1, 1) or t.text
+		if rebirthStroke then rebirthStroke.Transparency = autoRebirth and 0.15 or 0.65 end
+	end)
+end
 
-bindClick(autospinBtn, function()
-	autoSpin = not autoSpin
-	local t = THEMES[currentTheme]
-	autospinBtn.Text = autoSpin and "AUTOSPIN : ON (0.8S)" or "AUTOSPIN : OFF (0.8S)"
-	autospinBtn.BackgroundColor3 = autoSpin and t.accent or t.btn
-	autospinBtn.TextColor3 = autoSpin and t.ctaText or t.text
-	autospinStroke.Transparency = autoSpin and 0.15 or 0.65
-end)
+if autospinBtn then
+	bindClick(autospinBtn, function()
+		autoSpin = not autoSpin
+		local t = THEMES[currentTheme]
+		autospinBtn.Text = autoSpin and "AUTOSPIN : ON (0.8S)" or "AUTOSPIN : OFF (0.8S)"
+		autospinBtn.BackgroundColor3 = autoSpin and t.accent or t.btn
+		autospinBtn.TextColor3 = autoSpin and t.ctaText or t.text
+		if autospinStroke then autospinStroke.Transparency = autoSpin and 0.15 or 0.65 end
+	end)
+end
 
-bindClick(antiafkBtn, function()
-	antiAfk = not antiAfk
-	local t = THEMES[currentTheme]
-	antiafkBtn.Text = antiAfk and "ANTI-AFK : ON" or "ANTI-AFK : OFF"
-	antiafkBtn.BackgroundColor3 = antiAfk and t.accent or t.btn
-	antiafkBtn.TextColor3 = antiAfk and t.ctaText or t.text
-	antiafkStroke.Transparency = antiAfk and 0.25 or 0.65
-end)
+if antiafkBtn then
+	bindClick(antiafkBtn, function()
+		antiAfk = not antiAfk
+		local t = THEMES[currentTheme]
+		antiafkBtn.Text = antiAfk and "ANTI-AFK : ON" or "ANTI-AFK : OFF"
+		antiafkBtn.BackgroundColor3 = antiAfk and t.accent or t.btn
+		antiafkBtn.TextColor3 = antiAfk and t.ctaText or t.text
+		if antiafkStroke then antiafkStroke.Transparency = antiAfk and 0.25 or 0.65 end
+	end)
+end
 
 local function isMainLoopActive()
 	return running and not destroyed
@@ -696,47 +1013,60 @@ local function isGearLoopActive()
 	return gearRunning and not destroyed
 end
 
-bindClick(toggleBtn, function()
-	running = not running
-	if running then gearRunning = false end
-	refreshLoopButtons()
-	if running then
-		task.spawn(function()
-			while isMainLoopActive() do
-				tp(CRATE_POS, getDelay(), isMainLoopActive, false)
-				if not isMainLoopActive() then break end
-				collectCrate(CRATE_POS)
-				task.wait(0.25)
-				closeOrHideModal()
-				if not isMainLoopActive() then break end
-				tp(RETURN_POS, getDelay(), isMainLoopActive, false)
-			end
-		end)
-	end
-end)
+if toggleBtn then
+	bindClick(toggleBtn, function()
+		running = not running
+		if running then gearRunning = false end
+		refreshLoopButtons()
+		if running then
+			task.spawn(function()
+				while isMainLoopActive() do
+					tp(CRATE_POS, getDelay(), isMainLoopActive, false)
+					if not isMainLoopActive() then break end
+					collectCrate(CRATE_POS)
+					task.wait(0.25)
+					closeOrHideModal()
+					if not isMainLoopActive() then break end
+					tp(RETURN_POS, getDelay(), isMainLoopActive, false)
+				end
+			end)
+		end
+	end)
+end
 
-bindClick(gearLoopBtn, function()
-	gearRunning = not gearRunning
-	if gearRunning then running = false end
-	refreshLoopButtons()
-	if gearRunning then
-		task.spawn(function()
-			while isGearLoopActive() do
-				tp(GEAR_CRATE_POS, 1.2, isGearLoopActive, false)
-				if not isGearLoopActive() then break end
-				collectCrate(GEAR_CRATE_POS)
-				task.wait(0.2)
-				closeOrHideModal()
-				if not isGearLoopActive() then break end
-				tp(GEAR_RETURN_POS, 8, isGearLoopActive, false)
-			end
-		end)
-	end
-end)
+if gearLoopBtn then
+	bindClick(gearLoopBtn, function()
+		gearRunning = not gearRunning
+		if gearRunning then running = false end
+		refreshLoopButtons()
+		if gearRunning then
+			task.spawn(function()
+				while isGearLoopActive() do
+					tp(GEAR_CRATE_POS, GEAR_PRE_WAIT_SEC, isGearLoopActive, false)
+					if not isGearLoopActive() then break end
+					collectCrate(GEAR_CRATE_POS)
+					task.wait(0.2)
+					closeOrHideModal()
+					if not isGearLoopActive() then break end
+					tp(GEAR_RETURN_POS, GEAR_POST_WAIT_SEC, isGearLoopActive, false)
+				end
+			end)
+		end
+	end)
+end
 
-bindClick(crateBtn, function() tp(CRATE_POS, getDelay(), nil, true); collectCrate(CRATE_POS); task.wait(0.25); closeOrHideModal() end)
-bindClick(returnBtn, function() tp(RETURN_POS, getDelay(), nil, true) end)
+if crateBtn then
+	bindClick(crateBtn, function() tp(CRATE_POS, getDelay(), nil, true); collectCrate(CRATE_POS); task.wait(0.25); closeOrHideModal() end)
+end
 
-bindClick(destroyBtn, handleDestroy)
+if returnBtn then
+	bindClick(returnBtn, function() tp(RETURN_POS, getDelay(), nil, true) end)
+end
+
+if destroyBtn then
+	bindClick(destroyBtn, handleDestroy)
+end
+
+applyTheme("CYBERPUNK")
 
 print("x1MILLION GUI CREATED")
