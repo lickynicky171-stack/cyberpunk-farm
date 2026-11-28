@@ -33,7 +33,7 @@ sg.Parent = pg
 
 local CRATE_POS = Vector3.new(13, 3, 308)
 local RETURN_POS = Vector3.new(82, 3, -137)
-local GEAR_CRATE_POS = Vector3.new(7847, 4, -4778)
+local GEAR_CRATE_POS = Vector3.new(7834, 4, -4787)
 local GEAR_RETURN_POS = Vector3.new(8005, 3, -8591)
 local GEAR_PRE_WAIT_SEC = 1.2
 local GEAR_POST_WAIT_SEC = 9.0
@@ -755,11 +755,54 @@ local function collectCrate(nearPos)
 	return triggered
 end
 
+local function triggerButtonSignals(btn)
+	if type(firesignal) == "function" then
+		pcall(firesignal, btn.MouseButton1Click)
+		pcall(firesignal, btn.MouseButton1Down)
+		pcall(firesignal, btn.MouseButton1Up)
+		pcall(firesignal, btn.Activated)
+	end
+	if type(getconnections) == "function" then
+		for _, sig in ipairs({ btn.MouseButton1Click, btn.MouseButton1Down, btn.MouseButton1Up, btn.Activated }) do
+			local okC, list = pcall(getconnections, sig)
+			if okC and type(list) == "table" then
+				for _, c in ipairs(list) do
+					if c.Function then
+						pcall(c.Function)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function hideModalContainer(fromInst)
+	local cur = fromInst
+	local topGuiObject
+	while cur and cur ~= pg do
+		if cur:IsA("GuiObject") then
+			topGuiObject = cur
+			if cur.Visible then
+				cur.Visible = false
+			end
+		elseif cur:IsA("ScreenGui") and cur ~= sg then
+			if topGuiObject and topGuiObject.Visible then
+				topGuiObject.Visible = false
+			end
+			if cur.Enabled then
+				cur.Enabled = false
+			end
+			break
+		end
+		cur = cur.Parent
+	end
+end
+
 local function closeOrHideModal()
 	pcall(function()
 		if not pg then return end
 		for _, o in ipairs(pg:GetDescendants()) do
-			if o ~= sg and not o:IsDescendantOf(sg) and o.Visible then
+			if o ~= sg and not o:IsDescendantOf(sg) then
 				local u = string.upper((o:IsA("TextButton") or o:IsA("TextLabel")) and o.Text or "")
 				local n = string.upper(o.Name or "")
 
@@ -768,38 +811,21 @@ local function closeOrHideModal()
 					or string.find(n, "CLOSE", 1, true)
 					or n == "X"
 				) then
-					if type(firesignal) == "function" then
-						pcall(firesignal, o.MouseButton1Click)
-						pcall(firesignal, o.MouseButton1Down)
-						pcall(firesignal, o.Activated)
-					end
-					if type(getconnections) == "function" then
-						for _, sig in ipairs({ o.MouseButton1Click, o.Activated }) do
-							local okC, list = pcall(getconnections, sig)
-							if okC and type(list) == "table" then
-								for _, c in ipairs(list) do
-									if c.Function then pcall(c.Function) end
-								end
-							end
-						end
-					end
+					triggerButtonSignals(o)
+					hideModalContainer(o.Parent)
 				end
 
 				if string.find(u, "CRATE SECURED", 1, true) or string.find(u, "GEAR ROLLS", 1, true) then
-					local cur = o.Parent
-					local lastGui
-					while cur and cur ~= pg do
-						if cur:IsA("GuiObject") then
-							lastGui = cur
-						elseif cur:IsA("ScreenGui") and lastGui then
-							lastGui.Visible = false
-							break
+					for _, child in ipairs(o.Parent and o.Parent:GetDescendants() or {}) do
+						if child:IsA("TextButton") or child:IsA("ImageButton") then
+							local cu = string.upper(child:IsA("TextButton") and child.Text or "")
+							local cn = string.upper(child.Name or "")
+							if string.find(cu, "CLOSE", 1, true) or string.find(cn, "CLOSE", 1, true) or cn == "X" then
+								triggerButtonSignals(child)
+							end
 						end
-						cur = cur.Parent
 					end
-					if lastGui and lastGui.Visible then
-						lastGui.Visible = false
-					end
+					hideModalContainer(o.Parent)
 				end
 			end
 		end
@@ -1045,7 +1071,7 @@ if gearLoopBtn then
 					tp(GEAR_CRATE_POS, GEAR_PRE_WAIT_SEC, isGearLoopActive, false)
 					if not isGearLoopActive() then break end
 					collectCrate(GEAR_CRATE_POS)
-					task.wait(0.2)
+					task.wait(0.25)
 					closeOrHideModal()
 					if not isGearLoopActive() then break end
 					tp(GEAR_RETURN_POS, GEAR_POST_WAIT_SEC, isGearLoopActive, false)
