@@ -33,16 +33,24 @@ sg.Parent = pg
 
 local CRATE_POS = Vector3.new(13, 3, 308)
 local RETURN_POS = Vector3.new(82, 3, -137)
+local GEAR_CRATE_POS = Vector3.new(7847, 4, -4778)
+local GEAR_RETURN_POS = Vector3.new(8005, 3, -8591)
+local GEAR_WAIT_SEC = 2.5
 local BASE_DELAY = 1.6
-local DEFAULT_POS = UDim2.new(0.26, 0, 0.12, 0)
+local DEFAULT_POS = UDim2.new(0.26, 0, 0.08, 0)
+local TOP_CIRCLE_POS = UDim2.new(0.5, -24, 0, 12)
 
 local speedMult = 1.0
 local running = false
+local gearRunning = false
 local autoRebirth = false
 local autoSpin = false
 local antiAfk = true
 local destroyed = false
+local minimized = false
 local draggingBox = false
+local draggingCircle = false
+local movedCircle = false
 local draggingBar = false
 local dragStart = Vector2.zero
 local dragOriginPos = DEFAULT_POS
@@ -130,8 +138,24 @@ local function getDelay()
 	return math.clamp(BASE_DELAY / speedMult, 0.4, 3.5)
 end
 
+local miniCircle = Instance.new("TextButton")
+miniCircle.Size = UDim2.new(0, 48, 0, 48)
+miniCircle.Position = TOP_CIRCLE_POS
+miniCircle.BackgroundColor3 = THEMES.CYBERPUNK.box
+miniCircle.Text = "x1M"
+miniCircle.TextColor3 = THEMES.CYBERPUNK.cta
+miniCircle.Font = Enum.Font.GothamBlack
+miniCircle.TextSize = 12
+miniCircle.AutoButtonColor = false
+miniCircle.Active = true
+miniCircle.Visible = false
+miniCircle.ZIndex = 20
+miniCircle.Parent = sg
+round(miniCircle, 24)
+local miniStroke = stroke(miniCircle, THEMES.CYBERPUNK.stroke, 1.6, 0.2)
+
 local box = Instance.new("Frame")
-box.Size = UDim2.new(0, 306, 0, 412)
+box.Size = UDim2.new(0, 306, 0, 456)
 box.Position = DEFAULT_POS
 box.BackgroundColor3 = THEMES.CYBERPUNK.box
 box.BorderSizePixel = 0
@@ -147,7 +171,7 @@ boxGrad.Rotation = 90
 boxGrad.Parent = box
 
 local dragBar = Instance.new("TextButton")
-dragBar.Size = UDim2.new(1, -86, 0, 44)
+dragBar.Size = UDim2.new(1, -118, 0, 44)
 dragBar.Position = UDim2.new(0, 0, 0, 0)
 dragBar.BackgroundTransparency = 1
 dragBar.Text = ""
@@ -187,6 +211,19 @@ subLbl.TextXAlignment = Enum.TextXAlignment.Left
 subLbl.ZIndex = 10
 subLbl.Parent = box
 
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 28, 0, 28)
+minBtn.Position = UDim2.new(1, -116, 0, 8)
+minBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
+minBtn.Text = "-"
+minBtn.TextColor3 = THEMES.CYBERPUNK.cta
+minBtn.Font = Enum.Font.GothamBlack
+minBtn.TextSize = 16
+minBtn.ZIndex = 10
+minBtn.Parent = box
+round(minBtn, 8)
+local minStroke = stroke(minBtn, THEMES.CYBERPUNK.cta, 1, 0.5)
+
 local tabBtn = Instance.new("TextButton")
 tabBtn.Size = UDim2.new(0, 46, 0, 28)
 tabBtn.Position = UDim2.new(1, -84, 0, 8)
@@ -211,251 +248,6 @@ destroyBtn.TextSize = 14
 destroyBtn.ZIndex = 10
 destroyBtn.Parent = box
 round(destroyBtn, 8)
-local mainPage = Instance.new("Frame")
-mainPage.Size = UDim2.new(1, 0, 1, -50)
-mainPage.Position = UDim2.new(0, 0, 0, 50)
-mainPage.BackgroundTransparency = 1
-mainPage.Active = false
-mainPage.Parent = box
-
-local statsCard = Instance.new("Frame")
-statsCard.Size = UDim2.new(1, -28, 0, 80)
-statsCard.Position = UDim2.new(0, 14, 0, 2)
-statsCard.BackgroundColor3 = THEMES.CYBERPUNK.card
-statsCard.BorderSizePixel = 0
-statsCard.Active = false
-statsCard.Parent = mainPage
-round(statsCard, 12)
-local statsStroke = stroke(statsCard, THEMES.CYBERPUNK.accent, 1, 0.65)
-
-local speedReadout = Instance.new("TextLabel")
-speedReadout.Size = UDim2.new(0.68, -8, 0, 22)
-speedReadout.Position = UDim2.new(0, 12, 0, 7)
-speedReadout.BackgroundTransparency = 1
-speedReadout.Text = "SPD 1.0x  |  WAIT 1.6s"
-speedReadout.Font = Enum.Font.GothamBold
-speedReadout.TextSize = 12
-speedReadout.TextXAlignment = Enum.TextXAlignment.Left
-speedReadout.Parent = statsCard
-
-local modeTag = Instance.new("TextLabel")
-modeTag.Size = UDim2.new(0.32, -12, 0, 22)
-modeTag.Position = UDim2.new(0.68, 0, 0, 7)
-modeTag.BackgroundTransparency = 1
-modeTag.Text = "NORMAL"
-modeTag.Font = Enum.Font.GothamBlack
-modeTag.TextSize = 11
-modeTag.TextXAlignment = Enum.TextXAlignment.Right
-modeTag.Parent = statsCard
-
-local decBtn = Instance.new("TextButton")
-decBtn.Size = UDim2.new(0, 30, 0, 34)
-decBtn.Position = UDim2.new(0, 12, 0, 36)
-decBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-decBtn.Text = "-"
-decBtn.TextColor3 = THEMES.CYBERPUNK.secondary
-decBtn.Font = Enum.Font.GothamBlack
-decBtn.TextSize = 17
-decBtn.ZIndex = 10
-decBtn.Parent = statsCard
-round(decBtn, 8)
-stroke(decBtn, THEMES.CYBERPUNK.secondary, 1, 0.6)
-
-local barTrack = Instance.new("TextButton")
-barTrack.Size = UDim2.new(1, -100, 0, 34)
-barTrack.Position = UDim2.new(0, 48, 0, 36)
-barTrack.BackgroundColor3 = THEMES.CYBERPUNK.box
-barTrack.Text = ""
-barTrack.AutoButtonColor = false
-barTrack.Active = true
-barTrack.ZIndex = 10
-barTrack.Parent = statsCard
-round(barTrack, 9)
-stroke(barTrack, THEMES.CYBERPUNK.muted, 1, 0.7)
-
-local barFill = Instance.new("Frame")
-barFill.Size = UDim2.new(0.14, 0, 1, 0)
-barFill.BackgroundColor3 = THEMES.CYBERPUNK.accent
-barFill.BorderSizePixel = 0
-barFill.ZIndex = 11
-barFill.Parent = barTrack
-round(barFill, 9)
-
-local barLbl = Instance.new("TextLabel")
-barLbl.Size = UDim2.new(1, 0, 1, 0)
-barLbl.BackgroundTransparency = 1
-barLbl.Text = "1.0x"
-barLbl.TextColor3 = Color3.new(1, 1, 1)
-barLbl.Font = Enum.Font.GothamBlack
-barLbl.TextSize = 12
-barLbl.ZIndex = 12
-barLbl.Parent = barTrack
-
-local incBtn = Instance.new("TextButton")
-incBtn.Size = UDim2.new(0, 30, 0, 34)
-incBtn.Position = UDim2.new(1, -42, 0, 36)
-incBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-incBtn.Text = "+"
-incBtn.TextColor3 = THEMES.CYBERPUNK.accent
-incBtn.Font = Enum.Font.GothamBlack
-incBtn.TextSize = 17
-incBtn.ZIndex = 10
-incBtn.Parent = statsCard
-round(incBtn, 8)
-stroke(incBtn, THEMES.CYBERPUNK.accent, 1, 0.6)
-
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size = UDim2.new(1, -28, 0, 50)
-toggleBtn.Position = UDim2.new(0, 14, 0, 92)
-toggleBtn.BackgroundColor3 = THEMES.CYBERPUNK.cta
-toggleBtn.Text = "START AUTO LOOP"
-toggleBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
-toggleBtn.Font = Enum.Font.GothamBlack
-toggleBtn.TextSize = 15
-toggleBtn.ZIndex = 10
-toggleBtn.Parent = mainPage
-round(toggleBtn, 11)
-
-local rebirthBtn = Instance.new("TextButton")
-rebirthBtn.Size = UDim2.new(1, -28, 0, 42)
-rebirthBtn.Position = UDim2.new(0, 14, 0, 152)
-rebirthBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-rebirthBtn.Text = "AUTO REBIRTH : OFF"
-rebirthBtn.TextColor3 = THEMES.CYBERPUNK.text
-rebirthBtn.Font = Enum.Font.GothamBold
-rebirthBtn.TextSize = 13
-rebirthBtn.ZIndex = 10
-rebirthBtn.Parent = mainPage
-round(rebirthBtn, 10)
-local rebirthStroke = stroke(rebirthBtn, THEMES.CYBERPUNK.secondary, 1, 0.65)
-
-local autospinBtn = Instance.new("TextButton")
-autospinBtn.Size = UDim2.new(1, -28, 0, 42)
-autospinBtn.Position = UDim2.new(0, 14, 0, 202)
-autospinBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-autospinBtn.Text = "AUTOSPIN : OFF (0.8S)"
-autospinBtn.TextColor3 = THEMES.CYBERPUNK.text
-autospinBtn.Font = Enum.Font.GothamBold
-autospinBtn.TextSize = 13
-autospinBtn.ZIndex = 10
-autospinBtn.Parent = mainPage
-round(autospinBtn, 10)
-local autospinStroke = stroke(autospinBtn, THEMES.CYBERPUNK.accent, 1, 0.65)
-
-local antiafkBtn = Instance.new("TextButton")
-antiafkBtn.Size = UDim2.new(1, -28, 0, 42)
-antiafkBtn.Position = UDim2.new(0, 14, 0, 252)
-antiafkBtn.BackgroundColor3 = THEMES.CYBERPUNK.accent
-antiafkBtn.Text = "ANTI-AFK : ON"
-antiafkBtn.TextColor3 = THEMES.CYBERPUNK.ctaText
-antiafkBtn.Font = Enum.Font.GothamBold
-antiafkBtn.TextSize = 13
-antiafkBtn.ZIndex = 10
-antiafkBtn.Parent = mainPage
-round(antiafkBtn, 10)
-local antiafkStroke = stroke(antiafkBtn, THEMES.CYBERPUNK.accent, 1, 0.35)
-
-local crateBtn = Instance.new("TextButton")
-crateBtn.Size = UDim2.new(0.5, -18, 0, 44)
-crateBtn.Position = UDim2.new(0, 14, 0, 304)
-crateBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-crateBtn.Text = "TP CRATE"
-crateBtn.TextColor3 = THEMES.CYBERPUNK.accent
-crateBtn.Font = Enum.Font.GothamBold
-crateBtn.TextSize = 13
-crateBtn.ZIndex = 10
-crateBtn.Parent = mainPage
-round(crateBtn, 10)
-stroke(crateBtn, THEMES.CYBERPUNK.accent, 1, 0.55)
-
-local returnBtn = Instance.new("TextButton")
-returnBtn.Size = UDim2.new(0.5, -18, 0, 44)
-returnBtn.Position = UDim2.new(0.5, 4, 0, 304)
-returnBtn.BackgroundColor3 = THEMES.CYBERPUNK.btn
-returnBtn.Text = "TP RETURN"
-returnBtn.TextColor3 = THEMES.CYBERPUNK.secondary
-returnBtn.Font = Enum.Font.GothamBold
-returnBtn.TextSize = 13
-returnBtn.ZIndex = 10
-returnBtn.Parent = mainPage
-round(returnBtn, 10)
-stroke(returnBtn, THEMES.CYBERPUNK.secondary, 1, 0.55)
-
-local settingsPage = Instance.new("Frame")
-settingsPage.Size = UDim2.new(1, 0, 1, -50)
-settingsPage.Position = UDim2.new(0, 0, 0, 50)
-settingsPage.BackgroundTransparency = 1
-settingsPage.Visible = false
-settingsPage.Active = false
-settingsPage.Parent = box
-
-local themeCard = Instance.new("Frame")
-themeCard.Size = UDim2.new(1, -28, 0, 346)
-themeCard.Position = UDim2.new(0, 14, 0, 2)
-themeCard.BackgroundColor3 = THEMES.CYBERPUNK.card
-themeCard.BorderSizePixel = 0
-themeCard.Active = false
-themeCard.Parent = settingsPage
-round(themeCard, 12)
-local themeStroke = stroke(themeCard, THEMES.CYBERPUNK.accent, 1, 0.65)
-
-local settingsTitle = Instance.new("TextLabel")
-settingsTitle.Size = UDim2.new(1, -24, 0, 26)
-settingsTitle.Position = UDim2.new(0, 12, 0, 12)
-settingsTitle.BackgroundTransparency = 1
-settingsTitle.Text = "THEME SETTINGS"
-settingsTitle.TextColor3 = THEMES.CYBERPUNK.cta
-settingsTitle.Font = Enum.Font.GothamBlack
-settingsTitle.TextSize = 14
-settingsTitle.TextXAlignment = Enum.TextXAlignment.Left
-settingsTitle.Parent = themeCard
-
-local activeThemeLbl = Instance.new("TextLabel")
-activeThemeLbl.Size = UDim2.new(1, -24, 0, 20)
-activeThemeLbl.Position = UDim2.new(0, 12, 0, 38)
-activeThemeLbl.BackgroundTransparency = 1
-activeThemeLbl.Text = "ACTIVE: CYBERPUNK"
-activeThemeLbl.TextColor3 = THEMES.CYBERPUNK.accent
-activeThemeLbl.Font = Enum.Font.GothamBold
-activeThemeLbl.TextSize = 11
-activeThemeLbl.TextXAlignment = Enum.TextXAlignment.Left
-activeThemeLbl.Parent = themeCard
-
-local cyberBtn = Instance.new("TextButton")
-cyberBtn.Size = UDim2.new(1, -24, 0, 62)
-cyberBtn.Position = UDim2.new(0, 12, 0, 72)
-cyberBtn.BackgroundColor3 = Color3.fromRGB(255, 42, 109)
-cyberBtn.Text = "CYBERPUNK"
-cyberBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-cyberBtn.Font = Enum.Font.GothamBlack
-cyberBtn.TextSize = 16
-cyberBtn.ZIndex = 10
-cyberBtn.Parent = themeCard
-round(cyberBtn, 11)
-
-local xmasBtn = Instance.new("TextButton")
-xmasBtn.Size = UDim2.new(1, -24, 0, 62)
-xmasBtn.Position = UDim2.new(0, 12, 0, 144)
-xmasBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 45)
-xmasBtn.Text = "CHRISTMAS"
-xmasBtn.TextColor3 = Color3.fromRGB(255, 216, 84)
-xmasBtn.Font = Enum.Font.GothamBlack
-xmasBtn.TextSize = 16
-xmasBtn.ZIndex = 10
-xmasBtn.Parent = themeCard
-round(xmasBtn, 11)
-
-local hwnBtn = Instance.new("TextButton")
-hwnBtn.Size = UDim2.new(1, -24, 0, 62)
-hwnBtn.Position = UDim2.new(0, 12, 0, 216)
-hwnBtn.BackgroundColor3 = Color3.fromRGB(44, 29, 62)
-hwnBtn.Text = "HALLOWEEN"
-hwnBtn.TextColor3 = Color3.fromRGB(255, 122, 0)
-hwnBtn.Font = Enum.Font.GothamBlack
-hwnBtn.TextSize = 16
-hwnBtn.ZIndex = 10
-hwnBtn.Parent = themeCard
-round(hwnBtn, 11)
 local function refreshSpeed()
 	local t = THEMES[currentTheme]
 	speedMult = math.clamp(math.floor(speedMult * 10 + 0.5) / 10, 0.5, 4.0)
@@ -469,12 +261,56 @@ local function refreshSpeed()
 	speedReadout.TextColor3 = col
 end
 
+local function refreshLoopButtons()
+	local t = THEMES[currentTheme]
+	if running then
+		toggleBtn.Text = "STOP AUTO LOOP"
+		toggleBtn.BackgroundColor3 = t.secondary
+		toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+	else
+		toggleBtn.Text = "START AUTO LOOP"
+		toggleBtn.BackgroundColor3 = t.cta
+		toggleBtn.TextColor3 = t.ctaText
+	end
+	if gearRunning then
+		gearLoopBtn.Text = "STOP LOOP GEAR"
+		gearLoopBtn.BackgroundColor3 = t.secondary
+		gearLoopBtn.TextColor3 = Color3.new(1, 1, 1)
+		gearLoopStroke.Color = t.secondary
+		gearLoopStroke.Transparency = 0.2
+	else
+		gearLoopBtn.Text = "START LOOP GEAR"
+		gearLoopBtn.BackgroundColor3 = t.btn
+		gearLoopBtn.TextColor3 = t.accent
+		gearLoopStroke.Color = t.accent
+		gearLoopStroke.Transparency = 0.45
+	end
+end
+
+local function setMinimized(state)
+	if destroyed then return end
+	minimized = state and true or false
+	draggingBox = false
+	draggingCircle = false
+	if minimized then
+		box.Visible = false
+		miniCircle.Position = TOP_CIRCLE_POS
+		miniCircle.Visible = true
+	else
+		miniCircle.Visible = false
+		box.Visible = true
+	end
+end
+
 local function applyTheme(name)
 	currentTheme = name
 	local t = THEMES[name]
 	box.BackgroundColor3 = t.box
 	boxGrad.Color = ColorSequence.new(t.boxGradTop, t.boxGradBot)
 	boxStroke.Color = t.stroke
+	miniCircle.BackgroundColor3 = t.box
+	miniCircle.TextColor3 = t.cta
+	miniStroke.Color = t.stroke
 	headerLine.BackgroundColor3 = t.stroke
 	statsCard.BackgroundColor3 = t.card
 	statsStroke.Color = t.accent
@@ -483,6 +319,9 @@ local function applyTheme(name)
 	barTrack.BackgroundColor3 = t.box
 	titleLbl.TextColor3 = t.cta
 	subLbl.TextColor3 = t.muted
+	minBtn.BackgroundColor3 = t.btn
+	minBtn.TextColor3 = t.cta
+	minStroke.Color = t.cta
 	tabBtn.BackgroundColor3 = t.btn
 	tabBtn.TextColor3 = t.accent
 	tabStroke.Color = t.accent
@@ -499,10 +338,8 @@ local function applyTheme(name)
 	activeThemeLbl.Text = "ACTIVE: " .. name
 	activeThemeLbl.TextColor3 = t.accent
 
-	if not running then
-		toggleBtn.BackgroundColor3 = t.cta
-		toggleBtn.TextColor3 = t.ctaText
-	end
+	refreshLoopButtons()
+
 	if not autoRebirth then
 		rebirthBtn.BackgroundColor3 = t.btn
 		rebirthBtn.TextColor3 = t.text
@@ -564,15 +401,15 @@ local idleConn = lp.Idled:Connect(function()
 	end
 end)
 
-local function waitSec(sec, allowManual)
+local function waitSec(sec, isActiveFn)
 	local t = 0
-	while t < sec and not destroyed and (running or allowManual) do
+	while t < sec and not destroyed and (not isActiveFn or isActiveFn()) do
 		t = t + task.wait(0.05)
 	end
 end
 
-local function tp(pos, waitAfter, allowManual)
-	if destroyed or (not running and not allowManual) then return end
+local function tp(pos, waitAfter, isActiveFn, allowManual)
+	if destroyed or (not allowManual and isActiveFn and not isActiveFn()) then return end
 	pcall(function()
 		local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		if r then
@@ -582,65 +419,87 @@ local function tp(pos, waitAfter, allowManual)
 		end
 	end)
 	if waitAfter and waitAfter > 0 then
-		waitSec(waitAfter, allowManual)
+		waitSec(waitAfter, isActiveFn)
 	end
 end
 
-local function collectCrate()
+local function collectCrate(nearPos)
+	local anchor = nearPos or CRATE_POS
+	local triggered = false
 	pcall(function()
+		local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+		local charPos = r and r.Position or anchor
 		for _, o in ipairs(workspace:GetDescendants()) do
 			if o:IsA("ProximityPrompt") and o.Enabled then
 				local p = o.Parent
 				local pos
 				if p and p:IsA("BasePart") then
 					pos = p.Position
-				elseif p and p:IsA("Model") and p.PrimaryPart then
-					pos = p.PrimaryPart.Position
+				elseif p and p:IsA("Model") then
+					pos = (p.PrimaryPart and p.PrimaryPart.Position) or p:GetPivot().Position
 				elseif p and p:IsA("Attachment") then
 					pos = p.WorldPosition
 				end
-				if pos and (pos - CRATE_POS).Magnitude <= 60 then
+				if pos and ((pos - anchor).Magnitude <= 85 or (pos - charPos).Magnitude <= 45) then
 					if type(fireproximityprompt) == "function" then
 						fireproximityprompt(o)
-					else
-						o:InputHoldBegin()
-						task.wait(0.15)
-						o:InputHoldEnd()
 					end
+					o:InputHoldBegin()
+					task.wait(math.max(o.HoldDuration or 0.15, 0.15))
+					o:InputHoldEnd()
+					triggered = true
 					break
 				end
 			end
 		end
 	end)
+	return triggered
 end
 
 local function closeOrHideModal()
 	pcall(function()
 		if not pg then return end
 		for _, o in ipairs(pg:GetDescendants()) do
-			if o ~= sg and not o:IsDescendantOf(sg) and (o:IsA("TextButton") or o:IsA("TextLabel")) and o.Visible then
-				local u = string.upper(o.Text or "")
-				if o:IsA("TextButton") and string.find(u, "CLOSE", 1, true) then
+			if o ~= sg and not o:IsDescendantOf(sg) and o.Visible then
+				local u = string.upper((o:IsA("TextButton") or o:IsA("TextLabel")) and o.Text or "")
+				local n = string.upper(o.Name or "")
+
+				if (o:IsA("TextButton") or o:IsA("ImageButton")) and (
+					string.find(u, "CLOSE", 1, true)
+					or string.find(n, "CLOSE", 1, true)
+					or n == "X"
+				) then
 					if type(firesignal) == "function" then
 						pcall(firesignal, o.MouseButton1Click)
+						pcall(firesignal, o.MouseButton1Down)
+						pcall(firesignal, o.Activated)
 					end
 					if type(getconnections) == "function" then
-						local okC, list = pcall(getconnections, o.MouseButton1Click)
-						if okC and type(list) == "table" then
-							for _, c in ipairs(list) do
-								if c.Function then pcall(c.Function) end
+						for _, sig in ipairs({ o.MouseButton1Click, o.Activated }) do
+							local okC, list = pcall(getconnections, sig)
+							if okC and type(list) == "table" then
+								for _, c in ipairs(list) do
+									if c.Function then pcall(c.Function) end
+								end
 							end
 						end
 					end
 				end
-				if string.find(u, "CRATE SECURED", 1, true) or string.find(u, "CLOSE", 1, true) then
-					local cur = o
-					while cur and cur.Parent and cur.Parent ~= pg do
-						if cur:IsA("Frame") and cur.Visible then
-							cur.Visible = false
+
+				if string.find(u, "CRATE SECURED", 1, true) or string.find(u, "GEAR ROLLS", 1, true) then
+					local cur = o.Parent
+					local lastGui
+					while cur and cur ~= pg do
+						if cur:IsA("GuiObject") then
+							lastGui = cur
+						elseif cur:IsA("ScreenGui") and lastGui then
+							lastGui.Visible = false
 							break
 						end
 						cur = cur.Parent
+					end
+					if lastGui and lastGui.Visible then
+						lastGui.Visible = false
 					end
 				end
 			end
@@ -651,12 +510,15 @@ end
 local function handleDestroy()
 	if destroyed then return end
 	running = false
+	gearRunning = false
 	autoRebirth = false
 	autoSpin = false
 	antiAfk = false
+	minimized = false
 	destroyed = true
 	pcall(function()
 		if idleConn then idleConn:Disconnect() end
+		miniCircle.Visible = false
 		box.Visible = false
 		sg.Enabled = false
 	end)
@@ -715,6 +577,15 @@ dragBar.InputBegan:Connect(function(i)
 	end
 end)
 
+miniCircle.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		draggingCircle = true
+		movedCircle = false
+		dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
+		dragOriginPos = typeof(miniCircle.Position) == "UDim2" and miniCircle.Position or TOP_CIRCLE_POS
+	end
+end)
+
 barTrack.InputBegan:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 		draggingBar = true
@@ -724,8 +595,15 @@ end)
 
 UIS.InputEnded:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		local wasCircleDrag = draggingCircle and movedCircle
 		draggingBox = false
+		draggingCircle = false
 		draggingBar = false
+		if wasCircleDrag then
+			task.delay(0.05, function()
+				movedCircle = false
+			end)
+		end
 	end
 end)
 
@@ -736,10 +614,30 @@ UIS.InputChanged:Connect(function(i)
 			local delta = curPos - dragStart
 			local base = typeof(dragOriginPos) == "UDim2" and dragOriginPos or DEFAULT_POS
 			box.Position = safeUDim2(base.X.Scale, base.X.Offset + delta.X, base.Y.Scale, base.Y.Offset + delta.Y, DEFAULT_POS)
+		elseif draggingCircle then
+			local curPos = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or dragStart
+			local delta = curPos - dragStart
+			if delta.Magnitude > 6 then
+				movedCircle = true
+			end
+			local base = typeof(dragOriginPos) == "UDim2" and dragOriginPos or TOP_CIRCLE_POS
+			miniCircle.Position = safeUDim2(base.X.Scale, base.X.Offset + delta.X, base.Y.Scale, base.Y.Offset + delta.Y, TOP_CIRCLE_POS)
 		elseif draggingBar then
 			updateBarFromX(i.Position.X)
 		end
 	end
+end)
+
+bindClick(minBtn, function()
+	setMinimized(true)
+end)
+
+bindClick(miniCircle, function()
+	if movedCircle then
+		movedCircle = false
+		return
+	end
+	setMinimized(not minimized)
 end)
 
 bindClick(tabBtn, function()
@@ -790,29 +688,54 @@ bindClick(antiafkBtn, function()
 	antiafkStroke.Transparency = antiAfk and 0.25 or 0.65
 end)
 
+local function isMainLoopActive()
+	return running and not destroyed
+end
+
+local function isGearLoopActive()
+	return gearRunning and not destroyed
+end
+
 bindClick(toggleBtn, function()
 	running = not running
-	local t = THEMES[currentTheme]
-	toggleBtn.Text = running and "STOP AUTO LOOP" or "START AUTO LOOP"
-	toggleBtn.BackgroundColor3 = running and t.secondary or t.cta
-	toggleBtn.TextColor3 = running and Color3.new(1, 1, 1) or t.ctaText
+	if running then gearRunning = false end
+	refreshLoopButtons()
 	if running then
 		task.spawn(function()
-			while running and not destroyed do
-				tp(CRATE_POS, getDelay(), false)
-				if not running or destroyed then break end
-				collectCrate()
+			while isMainLoopActive() do
+				tp(CRATE_POS, getDelay(), isMainLoopActive, false)
+				if not isMainLoopActive() then break end
+				collectCrate(CRATE_POS)
 				task.wait(0.25)
 				closeOrHideModal()
-				if not running or destroyed then break end
-				tp(RETURN_POS, getDelay(), false)
+				if not isMainLoopActive() then break end
+				tp(RETURN_POS, getDelay(), isMainLoopActive, false)
 			end
 		end)
 	end
 end)
 
-bindClick(crateBtn, function() tp(CRATE_POS, getDelay(), true); collectCrate(); task.wait(0.25); closeOrHideModal() end)
-bindClick(returnBtn, function() tp(RETURN_POS, getDelay(), true) end)
+bindClick(gearLoopBtn, function()
+	gearRunning = not gearRunning
+	if gearRunning then running = false end
+	refreshLoopButtons()
+	if gearRunning then
+		task.spawn(function()
+			while isGearLoopActive() do
+				tp(GEAR_CRATE_POS, 1.2, isGearLoopActive, false)
+				if not isGearLoopActive() then break end
+				collectCrate(GEAR_CRATE_POS)
+				task.wait(0.2)
+				closeOrHideModal()
+				if not isGearLoopActive() then break end
+				tp(GEAR_RETURN_POS, 8, isGearLoopActive, false)
+			end
+		end)
+	end
+end)
+
+bindClick(crateBtn, function() tp(CRATE_POS, getDelay(), nil, true); collectCrate(CRATE_POS); task.wait(0.25); closeOrHideModal() end)
+bindClick(returnBtn, function() tp(RETURN_POS, getDelay(), nil, true) end)
 
 bindClick(destroyBtn, handleDestroy)
 
