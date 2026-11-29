@@ -11,7 +11,9 @@ local function destroyExistingGuis()
 		pcall(function()
 			for _, child in ipairs(container:GetChildren()) do
 				if child.Name == "x1MillionGui" then
-					if child:IsA("ScreenGui") then child.Enabled = false end
+					if child:IsA("ScreenGui") then
+						child.Enabled = false
+					end
 					child:Destroy()
 				end
 			end
@@ -34,7 +36,6 @@ local RETURN_POS = Vector3.new(82, 3, -137)
 local GEAR_CRATE_POS = Vector3.new(7834, 4, -4787)
 local GEAR_RETURN_POS = Vector3.new(8005, 3, -8591)
 local GEAR_PRE_WAIT_SEC = 2.0
-local GEAR_POST_WAIT_SEC = 9.0
 local SLOW_CRATE_POS = Vector3.new(-8, 63, 60799)
 local SLOW_RETURN_POS = Vector3.new(75, 4, -234)
 local SLOW_PRE_WAIT_SEC = 3.0
@@ -42,36 +43,62 @@ local SLOW_MAX_HOLD_SEC = 75
 local BASE_DELAY = 1.6
 local DEFAULT_POS = UDim2.new(0.5, -265, 0.5, -205)
 local TOP_CIRCLE_POS = UDim2.new(0.5, -26, 0, 12)
-local speedMult, running, gearRunning, slowRunning = 1.0, false, false, false
-local autoRebirth, autoSpin, antiAfk = false, false, true
-local destroyed, minimized = false, false
-local draggingBox, draggingCircle, movedCircle, draggingBar = false, false, false, false
-local dragStart, dragOriginPos = Vector2.zero, DEFAULT_POS
-local activeTab, currentTheme = "FARM", "CYBERPUNK"
+local speedMult = 1.0
+local running = false
+local gearRunning = false
+local slowRunning = false
+local autoRebirth = false
+local autoSpin = false
+local antiAfk = true
+local destroyed = false
+local minimized = false
+local draggingBox = false
+local draggingCircle = false
+local movedCircle = false
+local draggingBar = false
+local dragStart = Vector2.zero
+local dragOriginPos = DEFAULT_POS
+local activeTab = "FARM"
+local currentTheme = "CYBERPUNK"
 
 local THEMES = {
 	CYBERPUNK = {
-		box = Color3.fromRGB(13, 17, 23), sidebar = Color3.fromRGB(10, 13, 18),
-		card = Color3.fromRGB(18, 24, 33), row = Color3.fromRGB(23, 31, 43),
-		accent = Color3.fromRGB(37, 150, 255), secondary = Color3.fromRGB(255, 64, 118),
-		switchOn = Color3.fromRGB(37, 150, 255), switchOff = Color3.fromRGB(48, 58, 74),
-		text = Color3.fromRGB(235, 242, 250), muted = Color3.fromRGB(130, 143, 163),
+		box = Color3.fromRGB(13, 17, 23),
+		sidebar = Color3.fromRGB(10, 13, 18),
+		card = Color3.fromRGB(18, 24, 33),
+		row = Color3.fromRGB(23, 31, 43),
+		accent = Color3.fromRGB(37, 150, 255),
+		secondary = Color3.fromRGB(255, 64, 118),
+		switchOn = Color3.fromRGB(37, 150, 255),
+		switchOff = Color3.fromRGB(48, 58, 74),
+		text = Color3.fromRGB(235, 242, 250),
+		muted = Color3.fromRGB(130, 143, 163),
 		stroke = Color3.fromRGB(34, 45, 61)
 	},
 	CHRISTMAS = {
-		box = Color3.fromRGB(11, 22, 18), sidebar = Color3.fromRGB(8, 17, 14),
-		card = Color3.fromRGB(16, 32, 26), row = Color3.fromRGB(21, 41, 33),
-		accent = Color3.fromRGB(52, 211, 120), secondary = Color3.fromRGB(255, 206, 71),
-		switchOn = Color3.fromRGB(52, 211, 120), switchOff = Color3.fromRGB(40, 66, 55),
-		text = Color3.fromRGB(238, 252, 244), muted = Color3.fromRGB(134, 176, 155),
+		box = Color3.fromRGB(11, 22, 18),
+		sidebar = Color3.fromRGB(8, 17, 14),
+		card = Color3.fromRGB(16, 32, 26),
+		row = Color3.fromRGB(21, 41, 33),
+		accent = Color3.fromRGB(52, 211, 120),
+		secondary = Color3.fromRGB(255, 206, 71),
+		switchOn = Color3.fromRGB(52, 211, 120),
+		switchOff = Color3.fromRGB(40, 66, 55),
+		text = Color3.fromRGB(238, 252, 244),
+		muted = Color3.fromRGB(134, 176, 155),
 		stroke = Color3.fromRGB(32, 62, 49)
 	},
 	HALLOWEEN = {
-		box = Color3.fromRGB(16, 12, 24), sidebar = Color3.fromRGB(12, 9, 19),
-		card = Color3.fromRGB(24, 18, 36), row = Color3.fromRGB(31, 24, 46),
-		accent = Color3.fromRGB(255, 128, 24), secondary = Color3.fromRGB(168, 255, 66),
-		switchOn = Color3.fromRGB(255, 128, 24), switchOff = Color3.fromRGB(56, 44, 76),
-		text = Color3.fromRGB(248, 242, 255), muted = Color3.fromRGB(166, 148, 190),
+		box = Color3.fromRGB(16, 12, 24),
+		sidebar = Color3.fromRGB(12, 9, 19),
+		card = Color3.fromRGB(24, 18, 36),
+		row = Color3.fromRGB(31, 24, 46),
+		accent = Color3.fromRGB(255, 128, 24),
+		secondary = Color3.fromRGB(168, 255, 66),
+		switchOn = Color3.fromRGB(255, 128, 24),
+		switchOff = Color3.fromRGB(56, 44, 76),
+		text = Color3.fromRGB(248, 242, 255),
+		muted = Color3.fromRGB(166, 148, 190),
 		stroke = Color3.fromRGB(48, 36, 70)
 	}
 }
@@ -95,7 +122,9 @@ end
 
 local function safeUDim2(xs, xo, ys, yo, fb)
 	local f = typeof(fb) == "UDim2" and fb or DEFAULT_POS
-	if type(xs) ~= "number" or type(xo) ~= "number" or type(ys) ~= "number" or type(yo) ~= "number" then return f end
+	if type(xs) ~= "number" or type(xo) ~= "number" or type(ys) ~= "number" or type(yo) ~= "number" then
+		return f
+	end
 	return UDim2.new(xs, xo, ys, yo)
 end
 
@@ -126,7 +155,7 @@ round(miniCircle, 26)
 local miniStroke = stroke(miniCircle, THEMES.CYBERPUNK.accent, 1.5, 0.15)
 
 local box = Instance.new("Frame")
-box.Size = UDim2.new(0, 530, 0, 412)
+box.Size = UDim2.new(0, 530, 0, 424)
 box.Position = DEFAULT_POS
 box.BackgroundColor3 = THEMES.CYBERPUNK.box
 box.BorderSizePixel = 0
@@ -214,11 +243,11 @@ searchBox.ZIndex = 5
 searchBox.Parent = sidebar
 round(searchBox, 7)
 local searchStroke = stroke(searchBox, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
 local searchPad = Instance.new("UIPadding")
 searchPad.PaddingLeft = UDim.new(0, 8)
 searchPad.PaddingRight = UDim.new(0, 8)
 searchPad.Parent = searchBox
-
 local farmNavBtn = Instance.new("TextButton")
 farmNavBtn.Size = UDim2.new(1, -16, 0, 34)
 farmNavBtn.Position = UDim2.new(0, 8, 0, 102)
@@ -394,7 +423,7 @@ rightCol.ZIndex = 4
 rightCol.Parent = mainPage
 
 local loopsCard = Instance.new("Frame")
-loopsCard.Size = UDim2.new(1, 0, 0, 214)
+loopsCard.Size = UDim2.new(1, 0, 0, 240)
 loopsCard.BackgroundColor3 = THEMES.CYBERPUNK.card
 loopsCard.BorderSizePixel = 0
 loopsCard.ZIndex = 5
@@ -476,12 +505,11 @@ local function makePillSwitch(parent, yPos, titleText, subText)
 end
 
 local autoRow, autoLbl, _, toggleBtn, toggleKnob, autoRowStroke = makePillSwitch(loopsCard, 32, "Auto loop", "Crate & return")
-local gearRow, gearLbl, gearSub, gearLoopBtn, gearKnob, gearRowStroke = makePillSwitch(loopsCard, 80, "Loop gear", "2s collect • 9s return")
+local gearRow, gearLbl, gearSub, gearLoopBtn, gearKnob, gearRowStroke = makePillSwitch(loopsCard, 80, "Loop gear", "2s grab • watch crate")
 local slowRow, slowLbl, slowSub, slowLoopBtn, slowKnob, slowRowStroke = makePillSwitch(loopsCard, 128, "Slow but rewarding", "3s grab • watch crate")
-
 local tpRow = Instance.new("Frame")
-tpRow.Size = UDim2.new(1, -16, 0, 28)
-tpRow.Position = UDim2.new(0, 8, 0, 177)
+tpRow.Size = UDim2.new(1, -16, 0, 26)
+tpRow.Position = UDim2.new(0, 8, 0, 176)
 tpRow.BackgroundTransparency = 1
 tpRow.ZIndex = 6
 tpRow.Parent = loopsCard
@@ -511,9 +539,41 @@ returnBtn.Parent = tpRow
 round(returnBtn, 7)
 local returnStroke = stroke(returnBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
 
+local posRow = Instance.new("Frame")
+posRow.Size = UDim2.new(1, -16, 0, 26)
+posRow.Position = UDim2.new(0, 8, 0, 206)
+posRow.BackgroundTransparency = 1
+posRow.ZIndex = 6
+posRow.Parent = loopsCard
+
+local setGearBtn = Instance.new("TextButton")
+setGearBtn.Size = UDim2.new(0.5, -3, 1, 0)
+setGearBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+setGearBtn.Text = "Set Gear Pos"
+setGearBtn.TextColor3 = THEMES.CYBERPUNK.text
+setGearBtn.Font = Enum.Font.GothamBold
+setGearBtn.TextSize = 10
+setGearBtn.ZIndex = 7
+setGearBtn.Parent = posRow
+round(setGearBtn, 7)
+local setGearStroke = stroke(setGearBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
+local setSlowBtn = Instance.new("TextButton")
+setSlowBtn.Size = UDim2.new(0.5, -3, 1, 0)
+setSlowBtn.Position = UDim2.new(0.5, 3, 0, 0)
+setSlowBtn.BackgroundColor3 = THEMES.CYBERPUNK.row
+setSlowBtn.Text = "Set Slow Pos"
+setSlowBtn.TextColor3 = THEMES.CYBERPUNK.text
+setSlowBtn.Font = Enum.Font.GothamBold
+setSlowBtn.TextSize = 10
+setSlowBtn.ZIndex = 7
+setSlowBtn.Parent = posRow
+round(setSlowBtn, 7)
+local setSlowStroke = stroke(setSlowBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
 local speedCard = Instance.new("Frame")
 speedCard.Size = UDim2.new(1, 0, 0, 114)
-speedCard.Position = UDim2.new(0, 0, 0, 222)
+speedCard.Position = UDim2.new(0, 0, 0, 248)
 speedCard.BackgroundColor3 = THEMES.CYBERPUNK.card
 speedCard.BorderSizePixel = 0
 speedCard.ZIndex = 5
@@ -632,7 +692,7 @@ local _, autospinLbl, autospinSub, autospinBtn, autospinKnob, autospinRowStroke 
 local _, antiafkLbl, _, antiafkBtn, antiafkKnob, antiafkRowStroke = makePillSwitch(autoCard, 128, "Anti-AFK", nil)
 
 local infoCard = Instance.new("Frame")
-infoCard.Size = UDim2.new(1, 0, 0, 142)
+infoCard.Size = UDim2.new(1, 0, 0, 168)
 infoCard.Position = UDim2.new(0, 0, 0, 194)
 infoCard.BackgroundColor3 = THEMES.CYBERPUNK.card
 infoCard.BorderSizePixel = 0
@@ -657,7 +717,7 @@ local infoBody = Instance.new("TextLabel")
 infoBody.Size = UDim2.new(1, -20, 1, -30)
 infoBody.Position = UDim2.new(0, 10, 0, 26)
 infoBody.BackgroundTransparency = 1
-infoBody.Text = "Slow but rewarding teleports to (-8, 63, 60799), waits 3s, returns to (75, 4, -234), stays while CarriedCrate is present, and retries immediately if missing or once gone."
+infoBody.Text = "Loop gear and Slow but rewarding can run together, watch CarriedCrate/GearCrate, retry immediately if missing or once gone, and use Set Gear Pos / Set Slow Pos in new servers."
 infoBody.TextColor3 = THEMES.CYBERPUNK.muted
 infoBody.Font = Enum.Font.Gotham
 infoBody.TextSize = 10
@@ -739,7 +799,9 @@ local SPIN_CALLS = {
 }
 
 local function setSwitchVisual(track, knob, isOn, t, activeCol)
-	if not track or not knob then return end
+	if not track or not knob then
+		return
+	end
 	track.BackgroundColor3 = isOn and (activeCol or t.switchOn) or t.switchOff
 	knob.Position = isOn and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
 end
@@ -747,11 +809,16 @@ end
 local function refreshSpeed()
 	local t = THEMES[currentTheme]
 	speedMult = math.clamp(math.floor(speedMult * 10 + 0.5) / 10, 0.5, 4.0)
+
 	if barFill then
 		barFill.Size = UDim2.new(math.clamp((speedMult - 0.5) / 3.5, 0.06, 1), 0, 1, 0)
 		barFill.BackgroundColor3 = t.accent
 	end
-	if speedReadout then speedReadout.Text = string.format("%.1fx  •  Wait %.1fs", speedMult, getDelay()) end
+
+	if speedReadout then
+		speedReadout.Text = string.format("%.1fx  •  Wait %.1fs", speedMult, getDelay())
+	end
+
 	if modeTag then
 		modeTag.Text = speedMult < 0.9 and "SLOW" or (speedMult > 1.6 and "TURBO" or "NORMAL")
 		modeTag.TextColor3 = speedMult < 0.9 and t.secondary or (speedMult > 1.6 and t.secondary or t.accent)
@@ -763,20 +830,45 @@ local function refreshLoopButtons()
 	setSwitchVisual(toggleBtn, toggleKnob, running, t, t.switchOn)
 	setSwitchVisual(gearLoopBtn, gearKnob, gearRunning, t, t.secondary)
 	setSwitchVisual(slowLoopBtn, slowKnob, slowRunning, t, t.switchOn)
-	if autoRowStroke then autoRowStroke.Transparency = running and 0.15 or 0.45 end
-	if gearRowStroke then gearRowStroke.Transparency = gearRunning and 0.15 or 0.45 end
-	if slowRowStroke then slowRowStroke.Transparency = slowRunning and 0.15 or 0.45 end
-	if statusBadge then
-		if running then statusBadge.Text, statusBadge.TextColor3, statusBadge.BackgroundColor3 = "AUTO", Color3.new(1,1,1), t.switchOn
-		elseif gearRunning then statusBadge.Text, statusBadge.TextColor3, statusBadge.BackgroundColor3 = "GEAR", Color3.new(1,1,1), t.secondary
-		elseif slowRunning then statusBadge.Text, statusBadge.TextColor3, statusBadge.BackgroundColor3 = "SLOW", Color3.new(1,1,1), t.switchOn
-		else statusBadge.Text, statusBadge.TextColor3, statusBadge.BackgroundColor3 = "IDLE", t.muted, t.row end
+
+	if autoRowStroke then
+		autoRowStroke.Transparency = running and 0.15 or 0.45
 	end
+	if gearRowStroke then
+		gearRowStroke.Transparency = gearRunning and 0.15 or 0.45
+	end
+	if slowRowStroke then
+		slowRowStroke.Transparency = slowRunning and 0.15 or 0.45
+	end
+
+	if statusBadge then
+		if running then
+			statusBadge.Text = "AUTO"
+			statusBadge.TextColor3 = Color3.new(1, 1, 1)
+			statusBadge.BackgroundColor3 = t.switchOn
+		elseif gearRunning or slowRunning then
+			statusBadge.Text = "FARM"
+			statusBadge.TextColor3 = Color3.new(1, 1, 1)
+			statusBadge.BackgroundColor3 = t.secondary
+		else
+			statusBadge.Text = "IDLE"
+			statusBadge.TextColor3 = t.muted
+			statusBadge.BackgroundColor3 = t.row
+		end
+	end
+
 	if footerTag then
-		if running then footerTag.Text = "HUD v2  •  Auto Loop"
-		elseif gearRunning then footerTag.Text = "HUD v2  •  Gear 2s/9s"
-		elseif slowRunning then footerTag.Text = "HUD v2  •  Slow Watch"
-		else footerTag.Text = "HUD v2  •  Ready" end
+		if running then
+			footerTag.Text = "HUD v2  •  Auto Loop"
+		elseif gearRunning and slowRunning then
+			footerTag.Text = "HUD v2  •  Gear + Slow"
+		elseif gearRunning then
+			footerTag.Text = "HUD v2  •  Gear Watch"
+		elseif slowRunning then
+			footerTag.Text = "HUD v2  •  Slow Watch"
+		else
+			footerTag.Text = "HUD v2  •  Ready"
+		end
 	end
 end
 
@@ -785,9 +877,16 @@ local function refreshToggleStates()
 	setSwitchVisual(rebirthBtn, rebirthKnob, autoRebirth, t, t.secondary)
 	setSwitchVisual(autospinBtn, autospinKnob, autoSpin, t, t.switchOn)
 	setSwitchVisual(antiafkBtn, antiafkKnob, antiAfk, t, t.switchOn)
-	if rebirthRowStroke then rebirthRowStroke.Transparency = autoRebirth and 0.15 or 0.45 end
-	if autospinRowStroke then autospinRowStroke.Transparency = autoSpin and 0.15 or 0.45 end
-	if antiafkRowStroke then antiafkRowStroke.Transparency = antiAfk and 0.15 or 0.45 end
+
+	if rebirthRowStroke then
+		rebirthRowStroke.Transparency = autoRebirth and 0.15 or 0.45
+	end
+	if autospinRowStroke then
+		autospinRowStroke.Transparency = autoSpin and 0.15 or 0.45
+	end
+	if antiafkRowStroke then
+		antiafkRowStroke.Transparency = antiAfk and 0.15 or 0.45
+	end
 end
 
 local function syncTabVisuals()
@@ -795,19 +894,43 @@ local function syncTabVisuals()
 	if activeTab == "FARM" then
 		if mainPage then mainPage.Visible = true end
 		if settingsPage then settingsPage.Visible = false end
-		if farmNavBtn then farmNavBtn.BackgroundColor3, farmNavBtn.BackgroundTransparency, farmNavBtn.TextColor3 = t.row, 0, t.text end
-		if farmNavBar then farmNavBar.Visible, farmNavBar.BackgroundColor3 = true, t.accent end
-		if settingsNavBtn then settingsNavBtn.BackgroundTransparency, settingsNavBtn.TextColor3 = 1, t.muted end
-		if settingsNavBar then settingsNavBar.Visible = false end
+		if farmNavBtn then
+			farmNavBtn.BackgroundColor3 = t.row
+			farmNavBtn.BackgroundTransparency = 0
+			farmNavBtn.TextColor3 = t.text
+		end
+		if farmNavBar then
+			farmNavBar.Visible = true
+			farmNavBar.BackgroundColor3 = t.accent
+		end
+		if settingsNavBtn then
+			settingsNavBtn.BackgroundTransparency = 1
+			settingsNavBtn.TextColor3 = t.muted
+		end
+		if settingsNavBar then
+			settingsNavBar.Visible = false
+		end
 		if pageTitleLbl then pageTitleLbl.Text = "Farm" end
 		if pageSubLbl then pageSubLbl.Text = "Crate & Gear Automation" end
 	else
 		if mainPage then mainPage.Visible = false end
 		if settingsPage then settingsPage.Visible = true end
-		if settingsNavBtn then settingsNavBtn.BackgroundColor3, settingsNavBtn.BackgroundTransparency, settingsNavBtn.TextColor3 = t.row, 0, t.text end
-		if settingsNavBar then settingsNavBar.Visible, settingsNavBar.BackgroundColor3 = true, t.accent end
-		if farmNavBtn then farmNavBtn.BackgroundTransparency, farmNavBtn.TextColor3 = 1, t.muted end
-		if farmNavBar then farmNavBar.Visible = false end
+		if settingsNavBtn then
+			settingsNavBtn.BackgroundColor3 = t.row
+			settingsNavBtn.BackgroundTransparency = 0
+			settingsNavBtn.TextColor3 = t.text
+		end
+		if settingsNavBar then
+			settingsNavBar.Visible = true
+			settingsNavBar.BackgroundColor3 = t.accent
+		end
+		if farmNavBtn then
+			farmNavBtn.BackgroundTransparency = 1
+			farmNavBtn.TextColor3 = t.muted
+		end
+		if farmNavBar then
+			farmNavBar.Visible = false
+		end
 		if pageTitleLbl then pageTitleLbl.Text = "Settings" end
 		if pageSubLbl then pageSubLbl.Text = "Theme Presets & UI" end
 	end
@@ -815,11 +938,15 @@ end
 
 local function applySearchFilter(query)
 	local q = string.lower((query or ""):gsub("^%s+", ""):gsub("%s+$", ""))
-	local function m(txt) return q == "" or string.find(string.lower(txt or ""), q, 1, true) ~= nil end
+	local function m(txt)
+		return q == "" or string.find(string.lower(txt or ""), q, 1, true) ~= nil
+	end
+
 	if autoRow then autoRow.Visible = m("auto loop crate return") end
-	if gearRow then gearRow.Visible = m("loop gear 2s 9s") end
-	if slowRow then slowRow.Visible = m("slow but rewarding 3s watch carriedcrate") end
+	if gearRow then gearRow.Visible = m("loop gear set gear pos") end
+	if slowRow then slowRow.Visible = m("slow but rewarding set slow pos") end
 	if tpRow then tpRow.Visible = m("tp crate return teleport") end
+	if posRow then posRow.Visible = m("set gear pos slow pos") end
 	if speedCard then speedCard.Visible = m("loop speed wait delay") end
 	if rebirthBtn and rebirthBtn.Parent then rebirthBtn.Parent.Visible = m("auto rebirth") end
 	if autospinBtn and autospinBtn.Parent then autospinBtn.Parent.Visible = m("auto spin roll gearroll") end
@@ -827,12 +954,19 @@ local function applySearchFilter(query)
 end
 
 local function setMinimized(state)
-	if destroyed then return end
+	if destroyed then
+		return
+	end
 	minimized = state and true or false
-	draggingBox, draggingCircle = false, false
+	draggingBox = false
+	draggingCircle = false
+
 	if minimized then
 		if box then box.Visible = false end
-		if miniCircle then miniCircle.Position = TOP_CIRCLE_POS; miniCircle.Visible = true end
+		if miniCircle then
+			miniCircle.Position = TOP_CIRCLE_POS
+			miniCircle.Visible = true
+		end
 	else
 		if miniCircle then miniCircle.Visible = false end
 		if box then box.Visible = true end
@@ -842,18 +976,29 @@ end
 local function applyTheme(name)
 	currentTheme = THEMES[name] and name or "CYBERPUNK"
 	local t = THEMES[currentTheme]
+
 	if box then box.BackgroundColor3 = t.box end
 	if boxStroke then boxStroke.Color = t.stroke end
 	if sidebar then sidebar.BackgroundColor3 = t.sidebar end
 	if sidebarRightCover then sidebarRightCover.BackgroundColor3 = t.sidebar end
 	if sidebarDivider then sidebarDivider.BackgroundColor3 = t.stroke end
 	if topBarDivider then topBarDivider.BackgroundColor3 = t.stroke end
-	if brandBadge then brandBadge.BackgroundColor3, brandBadge.TextColor3 = t.row, t.accent end
+
+	if brandBadge then
+		brandBadge.BackgroundColor3 = t.row
+		brandBadge.TextColor3 = t.accent
+	end
 	if brandStroke then brandStroke.Color = t.accent end
 	if brandTitle then brandTitle.TextColor3 = t.text end
 	if brandSub then brandSub.TextColor3 = t.muted end
-	if searchBox then searchBox.BackgroundColor3, searchBox.TextColor3, searchBox.PlaceholderColor3 = t.row, t.text, t.muted end
+
+	if searchBox then
+		searchBox.BackgroundColor3 = t.row
+		searchBox.TextColor3 = t.text
+		searchBox.PlaceholderColor3 = t.muted
+	end
 	if searchStroke then searchStroke.Color = t.stroke end
+
 	if footerTag then footerTag.TextColor3 = t.muted end
 	if pageTitleLbl then pageTitleLbl.TextColor3 = t.text end
 	if pageSubLbl then pageSubLbl.TextColor3 = t.muted end
@@ -861,97 +1006,215 @@ local function applyTheme(name)
 	if minBtn then minBtn.TextColor3 = t.muted end
 	if tabBtn then tabBtn.TextColor3 = t.muted end
 	if destroyBtn then destroyBtn.TextColor3 = t.secondary end
-	for _, c in ipairs({ loopsCard, speedCard, autoCard, infoCard, themeCard }) do if c then c.BackgroundColor3 = t.card end end
-	for _, s in ipairs({ loopsStroke, speedStroke, autoStroke, infoStroke, themeStroke, crateStroke, returnStroke, decStroke, incStroke }) do if s then s.Color = t.stroke end end
-	for _, r in ipairs({ autoRow, gearRow, slowRow, crateBtn, returnBtn, decBtn, incBtn, modeTag }) do if r then r.BackgroundColor3 = t.row end end
-	for _, lbl in ipairs({ loopsHeader, speedHeader, autoHeader, infoTitle, settingsTitle, autoLbl, gearLbl, slowLbl, rebirthLbl, autospinLbl, antiafkLbl, crateBtn, returnBtn, decBtn, incBtn }) do if lbl then lbl.TextColor3 = t.text end end
-	for _, sub in ipairs({ gearSub, slowSub, speedReadout, autospinSub, infoBody }) do if sub then sub.TextColor3 = t.muted end end
-	if barTrack then barTrack.BackgroundColor3 = t.switchOff end
-	if miniCircle then miniCircle.BackgroundColor3, miniCircle.TextColor3 = t.card, t.accent end
-	if miniStroke then miniStroke.Color = t.accent end
-	if activeThemeLbl then activeThemeLbl.Text, activeThemeLbl.TextColor3 = "Active: " .. currentTheme, t.accent end
-	if cyberBtn and xmasBtn and hwnBtn then
-		cyberBtn.BackgroundColor3, cyberBtn.TextColor3 = t.row, t.text
-		xmasBtn.BackgroundColor3, xmasBtn.TextColor3 = t.row, t.text
-		hwnBtn.BackgroundColor3, hwnBtn.TextColor3 = t.row, t.text
-		if cyberStroke then cyberStroke.Color, cyberStroke.Transparency = currentTheme == "CYBERPUNK" and t.accent or t.stroke, currentTheme == "CYBERPUNK" and 0.1 or 0.5 end
-		if xmasStroke then xmasStroke.Color, xmasStroke.Transparency = currentTheme == "CHRISTMAS" and t.accent or t.stroke, currentTheme == "CHRISTMAS" and 0.1 or 0.5 end
-		if hwnStroke then hwnStroke.Color, hwnStroke.Transparency = currentTheme == "HALLOWEEN" and t.accent or t.stroke, currentTheme == "HALLOWEEN" and 0.1 or 0.5 end
+
+	for _, c in ipairs({ loopsCard, speedCard, autoCard, infoCard, themeCard }) do
+		if c then c.BackgroundColor3 = t.card end
 	end
-	syncTabVisuals(); refreshLoopButtons(); refreshToggleStates(); refreshSpeed()
+	for _, s in ipairs({ loopsStroke, speedStroke, autoStroke, infoStroke, themeStroke, crateStroke, returnStroke, setGearStroke, setSlowStroke, decStroke, incStroke }) do
+		if s then s.Color = t.stroke end
+	end
+	for _, r in ipairs({ autoRow, gearRow, slowRow, crateBtn, returnBtn, setGearBtn, setSlowBtn, decBtn, incBtn, modeTag }) do
+		if r then r.BackgroundColor3 = t.row end
+	end
+	for _, lbl in ipairs({ loopsHeader, speedHeader, autoHeader, infoTitle, settingsTitle, autoLbl, gearLbl, slowLbl, rebirthLbl, autospinLbl, antiafkLbl, crateBtn, returnBtn, setGearBtn, setSlowBtn, decBtn, incBtn }) do
+		if lbl then lbl.TextColor3 = t.text end
+	end
+	for _, sub in ipairs({ gearSub, slowSub, speedReadout, autospinSub, infoBody }) do
+		if sub then sub.TextColor3 = t.muted end
+	end
+
+	if barTrack then barTrack.BackgroundColor3 = t.switchOff end
+	if miniCircle then
+		miniCircle.BackgroundColor3 = t.card
+		miniCircle.TextColor3 = t.accent
+	end
+	if miniStroke then miniStroke.Color = t.accent end
+	if activeThemeLbl then
+		activeThemeLbl.Text = "Active: " .. currentTheme
+		activeThemeLbl.TextColor3 = t.accent
+	end
+
+	if cyberBtn and xmasBtn and hwnBtn then
+		cyberBtn.BackgroundColor3 = t.row
+		cyberBtn.TextColor3 = t.text
+		xmasBtn.BackgroundColor3 = t.row
+		xmasBtn.TextColor3 = t.text
+		hwnBtn.BackgroundColor3 = t.row
+		hwnBtn.TextColor3 = t.text
+
+		if cyberStroke then
+			cyberStroke.Color = currentTheme == "CYBERPUNK" and t.accent or t.stroke
+			cyberStroke.Transparency = currentTheme == "CYBERPUNK" and 0.1 or 0.5
+		end
+		if xmasStroke then
+			xmasStroke.Color = currentTheme == "CHRISTMAS" and t.accent or t.stroke
+			xmasStroke.Transparency = currentTheme == "CHRISTMAS" and 0.1 or 0.5
+		end
+		if hwnStroke then
+			hwnStroke.Color = currentTheme == "HALLOWEEN" and t.accent or t.stroke
+			hwnStroke.Transparency = currentTheme == "HALLOWEEN" and 0.1 or 0.5
+		end
+	end
+
+	syncTabVisuals()
+	refreshLoopButtons()
+	refreshToggleStates()
+	refreshSpeed()
+end
+if type(getconnections) == "function" then
+	pcall(function()
+		for _, c in ipairs(getconnections(lp.Idled)) do
+			pcall(function() c:Disable() end)
+			pcall(function() c:Disconnect() end)
+		end
+	end)
 end
 
 local idleConn = lp.Idled:Connect(function()
-	if antiAfk and not destroyed then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.new()) end) end
+	if antiAfk and not destroyed then
+		pcall(function()
+			VU:CaptureController()
+			VU:ClickButton2(Vector2.zero)
+		end)
+	end
 end)
 
 local function waitSec(sec, fn)
 	local t = 0
-	while t < sec and not destroyed and (not fn or fn()) do t = t + task.wait(0.05) end
+	while t < sec and not destroyed and (not fn or fn()) do
+		t = t + task.wait(0.05)
+	end
 end
 
 local function tp(pos, waitAfter, fn, allowManual)
-	if destroyed or (not allowManual and fn and not fn()) then return end
+	if destroyed or (not allowManual and fn and not fn()) then
+		return
+	end
+
 	pcall(function()
 		local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-		if r then r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero; lp.Character:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 0))) end
+		if r then
+			r.AssemblyLinearVelocity = Vector3.zero
+			r.AssemblyAngularVelocity = Vector3.zero
+			lp.Character:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 0)))
+		end
 	end)
-	if waitAfter and waitAfter > 0 then waitSec(waitAfter, fn) end
+
+	if waitAfter and waitAfter > 0 then
+		waitSec(waitAfter, fn)
+	end
 end
 
 local function collectCrate(nearPos)
-	local anchor, triggered = nearPos or CRATE_POS, false
+	local anchor = nearPos or CRATE_POS
+	local triggered = false
+
 	pcall(function()
 		local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		local charPos = r and r.Position or anchor
+
 		for _, o in ipairs(workspace:GetDescendants()) do
 			if o:IsA("ProximityPrompt") and o.Enabled then
-				local p, pos = o.Parent
-				if p and p:IsA("BasePart") then pos = p.Position
-				elseif p and p:IsA("Model") then pos = (p.PrimaryPart and p.PrimaryPart.Position) or p:GetPivot().Position
-				elseif p and p:IsA("Attachment") then pos = p.WorldPosition end
+				local p = o.Parent
+				local pos
+				if p and p:IsA("BasePart") then
+					pos = p.Position
+				elseif p and p:IsA("Model") then
+					pos = (p.PrimaryPart and p.PrimaryPart.Position) or p:GetPivot().Position
+				elseif p and p:IsA("Attachment") then
+					pos = p.WorldPosition
+				end
+
 				if pos and ((pos - anchor).Magnitude <= 120 or (pos - charPos).Magnitude <= 60) then
-					if type(fireproximityprompt) == "function" then fireproximityprompt(o) end
-					o:InputHoldBegin(); task.wait(math.max(o.HoldDuration or 0.15, 0.15)); o:InputHoldEnd()
-					triggered = true; break
+					if type(fireproximityprompt) == "function" then
+						fireproximityprompt(o)
+					end
+					o:InputHoldBegin()
+					task.wait(math.max(o.HoldDuration or 0.15, 0.15))
+					o:InputHoldEnd()
+					triggered = true
+					break
 				end
 			end
 		end
 	end)
+
 	return triggered
 end
 
-local function hasCarriedCrate()
+local function hasCarriedCrate(mode)
 	local found = false
+
 	pcall(function()
 		local roots = {}
 		local ghostsFolder = workspace:FindFirstChild("SandyGhosts")
-		if ghostsFolder and ghostsFolder:FindFirstChild(lp.Name) then table.insert(roots, ghostsFolder:FindFirstChild(lp.Name)) end
-		if lp.Character then table.insert(roots, lp.Character) end
+		if ghostsFolder and ghostsFolder:FindFirstChild(lp.Name) then
+			table.insert(roots, ghostsFolder:FindFirstChild(lp.Name))
+		end
+		if lp.Character then
+			table.insert(roots, lp.Character)
+		end
+
 		for _, root in ipairs(roots) do
-			local crateModel = root:FindFirstChild("CarriedCrate", true)
-			if crateModel then
-				for _, child in ipairs(crateModel:GetDescendants()) do
-					if child:IsA("BasePart") then found = true; break end
+			for _, desc in ipairs(root:GetDescendants()) do
+				local u = string.upper(desc.Name or "")
+				local matchesMode = false
+
+				if mode == "GEAR" then
+					matchesMode = string.find(u, "GEARCRATE", 1, true) ~= nil
+						or (string.find(u, "GEAR", 1, true) ~= nil and string.find(u, "CRATE", 1, true) ~= nil)
+				elseif mode == "SLOW" then
+					matchesMode = string.find(u, "CARRIEDCRATE", 1, true) ~= nil
+						or (string.find(u, "CRATE", 1, true) ~= nil and string.find(u, "GEAR", 1, true) == nil)
+				else
+					matchesMode = string.find(u, "CRATE", 1, true) ~= nil
+						or string.find(u, "CASE", 1, true) ~= nil
+						or string.find(u, "CARGO", 1, true) ~= nil
+						or string.find(u, "BOX", 1, true) ~= nil
 				end
-				if not found then found = true end
+
+				if matchesMode and (desc:IsA("Model") or desc:IsA("Folder") or desc:IsA("BasePart") or desc:IsA("Tool")) then
+					for _, child in ipairs(desc:GetDescendants()) do
+						if child:IsA("BasePart") then
+							found = true
+							break
+						end
+					end
+					if not found then
+						found = true
+					end
+				end
+
+				if found then
+					break
+				end
 			end
-			if found then break end
+
+			if found then
+				break
+			end
 		end
 	end)
+
 	return found
 end
 
 local function triggerButtonSignals(btn)
 	if type(firesignal) == "function" then
-		pcall(firesignal, btn.MouseButton1Click); pcall(firesignal, btn.MouseButton1Down)
-		pcall(firesignal, btn.MouseButton1Up); pcall(firesignal, btn.Activated)
+		pcall(firesignal, btn.MouseButton1Click)
+		pcall(firesignal, btn.MouseButton1Down)
+		pcall(firesignal, btn.MouseButton1Up)
+		pcall(firesignal, btn.Activated)
 	end
 	if type(getconnections) == "function" then
 		for _, sig in ipairs({ btn.MouseButton1Click, btn.MouseButton1Down, btn.MouseButton1Up, btn.Activated }) do
 			local okC, list = pcall(getconnections, sig)
 			if okC and type(list) == "table" then
-				for _, c in ipairs(list) do if c.Function then pcall(c.Function) end end
+				for _, c in ipairs(list) do
+					if c.Function then
+						pcall(c.Function)
+					end
+				end
 			end
 		end
 	end
@@ -959,32 +1222,42 @@ end
 
 local function isCratePopupText(txt)
 	local u = string.upper(txt or "")
-	return string.find(u, "CRATE SECURED", 1, true) ~= nil or string.find(u, "GEAR ROLLS", 1, true) ~= nil
+	return string.find(u, "CRATE SECURED", 1, true) ~= nil
+		or string.find(u, "GEAR ROLLS", 1, true) ~= nil
 end
 
 local function hideOnlyCratePopup(labelInst)
 	local cur = labelInst.Parent
 	while cur and cur ~= pg and cur.Parent ~= pg do
-		if cur:IsA("GuiObject") then cur.Visible = false; break end
+		if cur:IsA("GuiObject") then
+			cur.Visible = false
+			break
+		end
 		cur = cur.Parent
 	end
 end
 
 local function closeOrHideModal()
 	pcall(function()
-		if not pg then return end
+		if not pg then
+			return
+		end
 		for _, o in ipairs(pg:GetDescendants()) do
 			if o ~= sg and not o:IsDescendantOf(sg) then
 				local txt = (o:IsA("TextButton") or o:IsA("TextLabel")) and o.Text or ""
 				if isCratePopupText(txt) then
 					local root = o.Parent
-					while root and root.Parent and root.Parent ~= pg and root.Parent:IsA("GuiObject") do root = root.Parent end
+					while root and root.Parent and root.Parent ~= pg and root.Parent:IsA("GuiObject") do
+						root = root.Parent
+					end
 					if root and root:IsA("GuiObject") then
 						for _, btn in ipairs(root:GetDescendants()) do
 							if btn:IsA("TextButton") or btn:IsA("ImageButton") then
 								local bu = string.upper(btn:IsA("TextButton") and btn.Text or "")
 								local bn = string.upper(btn.Name or "")
-								if string.find(bu, "CLOSE", 1, true) or string.find(bn, "CLOSE", 1, true) or bn == "X" then triggerButtonSignals(btn) end
+								if string.find(bu, "CLOSE", 1, true) or string.find(bn, "CLOSE", 1, true) or bn == "X" then
+									triggerButtonSignals(btn)
+								end
 							end
 						end
 					end
@@ -994,16 +1267,26 @@ local function closeOrHideModal()
 		end
 	end)
 end
-
 local function handleDestroy()
-	if destroyed then return end
-	running, gearRunning, slowRunning, autoRebirth, autoSpin, antiAfk, minimized, destroyed = false, false, false, false, false, false, false, true
+	if destroyed then
+		return
+	end
+	running = false
+	gearRunning = false
+	slowRunning = false
+	autoRebirth = false
+	autoSpin = false
+	antiAfk = false
+	minimized = false
+	destroyed = true
+
 	pcall(function()
 		if idleConn then idleConn:Disconnect() end
 		if miniCircle then miniCircle.Visible = false end
 		if box then box.Visible = false end
 		if sg then sg.Enabled = false end
 	end)
+
 	destroyExistingGuis()
 end
 
@@ -1014,8 +1297,30 @@ local function updateBarFromX(posX)
 	end
 end
 
-task.spawn(function() while not destroyed do if antiAfk then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.new()) end) end; for _ = 1, 120 do if destroyed then return end; task.wait(1) end end end)
-task.spawn(function() while not destroyed do if autoRebirth then pcall(function() RS:WaitForChild("Remotes"):WaitForChild("Rebirth"):FireServer() end) end; task.wait(0.15) end end)
+local function captureCurrentPos()
+	local pos
+	pcall(function()
+		local char = lp.Character
+		local root = char and (char:FindFirstChild("HumanoidRootPart") or char:GetPivot().Position)
+		local p = typeof(root) == "Instance" and root.Position or root
+		if typeof(p) == "Vector3" then
+			pos = Vector3.new(math.floor(p.X + 0.5), math.floor(p.Y + 0.5), math.floor(p.Z + 0.5))
+		end
+	end)
+	return pos
+end
+
+task.spawn(function()
+	while not destroyed do
+		if autoRebirth then
+			pcall(function()
+				RS:WaitForChild("Remotes"):WaitForChild("Rebirth"):FireServer()
+			end)
+		end
+		task.wait(0.15)
+	end
+end)
+
 task.spawn(function()
 	while not destroyed do
 		if autoSpin then
@@ -1024,7 +1329,9 @@ task.spawn(function()
 				if remotes then
 					for _, e in ipairs(SPIN_CALLS) do
 						local rf = remotes:FindFirstChild(e.remote)
-						if rf and rf:IsA("RemoteFunction") then rf:InvokeServer(unpack(e.args)) end
+						if rf and rf:IsA("RemoteFunction") then
+							rf:InvokeServer(unpack(e.args))
+						end
 					end
 				end
 			end)
@@ -1033,15 +1340,47 @@ task.spawn(function()
 	end
 end)
 
-if dragBar then dragBar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then draggingBox = true; dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero; dragOriginPos = (box and typeof(box.Position) == "UDim2") and box.Position or DEFAULT_POS end end) end
-if miniCircle then miniCircle.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then draggingCircle, movedCircle = true, false; dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero; dragOriginPos = typeof(miniCircle.Position) == "UDim2" and miniCircle.Position or TOP_CIRCLE_POS end end) end
-if barTrack then barTrack.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then draggingBar = true; updateBarFromX(i.Position.X) end end) end
+if dragBar then
+	dragBar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingBox = true
+			dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
+			dragOriginPos = (box and typeof(box.Position) == "UDim2") and box.Position or DEFAULT_POS
+		end
+	end)
+end
+
+if miniCircle then
+	miniCircle.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingCircle = true
+			movedCircle = false
+			dragStart = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or Vector2.zero
+			dragOriginPos = typeof(miniCircle.Position) == "UDim2" and miniCircle.Position or TOP_CIRCLE_POS
+		end
+	end)
+end
+
+if barTrack then
+	barTrack.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			draggingBar = true
+			updateBarFromX(i.Position.X)
+		end
+	end)
+end
 
 UIS.InputEnded:Connect(function(i)
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 		local wasCircleDrag = draggingCircle and movedCircle
-		draggingBox, draggingCircle, draggingBar = false, false, false
-		if wasCircleDrag then task.delay(0.05, function() movedCircle = false end) end
+		draggingBox = false
+		draggingCircle = false
+		draggingBar = false
+		if wasCircleDrag then
+			task.delay(0.05, function()
+				movedCircle = false
+			end)
+		end
 	end
 end)
 
@@ -1055,42 +1394,177 @@ UIS.InputChanged:Connect(function(i)
 		elseif draggingCircle and miniCircle then
 			local curPos = typeof(i.Position) == "Vector3" and Vector2.new(i.Position.X, i.Position.Y) or dragStart
 			local delta = curPos - dragStart
-			if delta.Magnitude > 6 then movedCircle = true end
+			if delta.Magnitude > 6 then
+				movedCircle = true
+			end
 			local base = typeof(dragOriginPos) == "UDim2" and dragOriginPos or TOP_CIRCLE_POS
 			miniCircle.Position = safeUDim2(base.X.Scale, base.X.Offset + delta.X, base.Y.Scale, base.Y.Offset + delta.Y, TOP_CIRCLE_POS)
-		elseif draggingBar then updateBarFromX(i.Position.X) end
+		elseif draggingBar then
+			updateBarFromX(i.Position.X)
+		end
 	end
 end)
 
-if searchBox then searchBox:GetPropertyChangedSignal("Text"):Connect(function() applySearchFilter(searchBox.Text) end) end
-if farmNavBtn then bindClick(farmNavBtn, function() activeTab = "FARM"; syncTabVisuals() end) end
-if settingsNavBtn then bindClick(settingsNavBtn, function() activeTab = "SETTINGS"; syncTabVisuals() end) end
-if tabBtn then bindClick(tabBtn, function() activeTab = (activeTab == "FARM") and "SETTINGS" or "FARM"; syncTabVisuals() end) end
-if minBtn then bindClick(minBtn, function() setMinimized(true) end) end
-if miniCircle then bindClick(miniCircle, function() if movedCircle then movedCircle = false; return end; setMinimized(not minimized) end) end
-if cyberBtn then bindClick(cyberBtn, function() applyTheme("CYBERPUNK") end) end
-if xmasBtn then bindClick(xmasBtn, function() applyTheme("CHRISTMAS") end) end
-if hwnBtn then bindClick(hwnBtn, function() applyTheme("HALLOWEEN") end) end
-if decBtn then bindClick(decBtn, function() speedMult = speedMult - 0.2; refreshSpeed() end) end
-if incBtn then bindClick(incBtn, function() speedMult = speedMult + 0.2; refreshSpeed() end) end
-if rebirthBtn then bindClick(rebirthBtn, function() autoRebirth = not autoRebirth; refreshToggleStates() end) end
-if autospinBtn then bindClick(autospinBtn, function() autoSpin = not autoSpin; refreshToggleStates() end) end
-if antiafkBtn then bindClick(antiafkBtn, function() antiAfk = not antiAfk; refreshToggleStates() end) end
+if searchBox then
+	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		applySearchFilter(searchBox.Text)
+	end)
+end
 
-local function isMainLoopActive() return running and not destroyed end
-local function isGearLoopActive() return gearRunning and not destroyed end
-local function isSlowLoopActive() return slowRunning and not destroyed end
+if farmNavBtn then
+	bindClick(farmNavBtn, function()
+		activeTab = "FARM"
+		syncTabVisuals()
+	end)
+end
+
+if settingsNavBtn then
+	bindClick(settingsNavBtn, function()
+		activeTab = "SETTINGS"
+		syncTabVisuals()
+	end)
+end
+
+if tabBtn then
+	bindClick(tabBtn, function()
+		activeTab = (activeTab == "FARM") and "SETTINGS" or "FARM"
+		syncTabVisuals()
+	end)
+end
+
+if minBtn then
+	bindClick(minBtn, function()
+		setMinimized(true)
+	end)
+end
+
+if miniCircle then
+	bindClick(miniCircle, function()
+		if movedCircle then
+			movedCircle = false
+			return
+		end
+		setMinimized(not minimized)
+	end)
+end
+
+if cyberBtn then
+	bindClick(cyberBtn, function()
+		applyTheme("CYBERPUNK")
+	end)
+end
+
+if xmasBtn then
+	bindClick(xmasBtn, function()
+		applyTheme("CHRISTMAS")
+	end)
+end
+
+if hwnBtn then
+	bindClick(hwnBtn, function()
+		applyTheme("HALLOWEEN")
+	end)
+end
+
+if decBtn then
+	bindClick(decBtn, function()
+		speedMult = speedMult - 0.2
+		refreshSpeed()
+	end)
+end
+
+if incBtn then
+	bindClick(incBtn, function()
+		speedMult = speedMult + 0.2
+		refreshSpeed()
+	end)
+end
+
+if rebirthBtn then
+	bindClick(rebirthBtn, function()
+		autoRebirth = not autoRebirth
+		refreshToggleStates()
+	end)
+end
+
+if autospinBtn then
+	bindClick(autospinBtn, function()
+		autoSpin = not autoSpin
+		refreshToggleStates()
+	end)
+end
+
+if antiafkBtn then
+	bindClick(antiafkBtn, function()
+		antiAfk = not antiAfk
+		refreshToggleStates()
+	end)
+end
+
+local function isMainLoopActive()
+	return running and not destroyed
+end
+
+local function isGearLoopActive()
+	return gearRunning and not destroyed
+end
+
+local function isSlowLoopActive()
+	return slowRunning and not destroyed
+end
+
+local function runWatchCycle(cratePos, preWaitSec, returnPos, mode, isActiveFn)
+	tp(cratePos, preWaitSec, isActiveFn, false)
+	if not isActiveFn() then
+		return
+	end
+
+	collectCrate(cratePos)
+	task.wait(0.25)
+	closeOrHideModal()
+	if not isActiveFn() then
+		return
+	end
+
+	tp(returnPos, 0, isActiveFn, false)
+
+	local settleElapsed = 0
+	while settleElapsed < 0.75 and isActiveFn() and not hasCarriedCrate(mode) do
+		settleElapsed = settleElapsed + task.wait(0.15)
+	end
+
+	if isActiveFn() and hasCarriedCrate(mode) then
+		local heldElapsed = 0
+		while heldElapsed < SLOW_MAX_HOLD_SEC and isActiveFn() and hasCarriedCrate(mode) do
+			heldElapsed = heldElapsed + task.wait(0.25)
+		end
+	end
+end
 
 if toggleBtn then
 	bindClick(toggleBtn, function()
 		running = not running
-		if running then gearRunning, slowRunning = false, false end
+		if running then
+			gearRunning = false
+			slowRunning = false
+		end
 		refreshLoopButtons()
+
 		if running then
 			task.spawn(function()
 				while isMainLoopActive() do
-					tp(CRATE_POS, getDelay(), isMainLoopActive, false); if not isMainLoopActive() then break end
-					collectCrate(CRATE_POS); task.wait(0.25); closeOrHideModal(); if not isMainLoopActive() then break end
+					tp(CRATE_POS, getDelay(), isMainLoopActive, false)
+					if not isMainLoopActive() then
+						break
+					end
+
+					collectCrate(CRATE_POS)
+					task.wait(0.25)
+					closeOrHideModal()
+					if not isMainLoopActive() then
+						break
+					end
+
 					tp(RETURN_POS, getDelay(), isMainLoopActive, false)
 				end
 			end)
@@ -1101,14 +1575,15 @@ end
 if gearLoopBtn then
 	bindClick(gearLoopBtn, function()
 		gearRunning = not gearRunning
-		if gearRunning then running, slowRunning = false, false end
+		if gearRunning then
+			running = false
+		end
 		refreshLoopButtons()
+
 		if gearRunning then
 			task.spawn(function()
 				while isGearLoopActive() do
-					tp(GEAR_CRATE_POS, GEAR_PRE_WAIT_SEC, isGearLoopActive, false); if not isGearLoopActive() then break end
-					collectCrate(GEAR_CRATE_POS); task.wait(0.25); closeOrHideModal(); if not isGearLoopActive() then break end
-					tp(GEAR_RETURN_POS, GEAR_POST_WAIT_SEC, isGearLoopActive, false)
+					runWatchCycle(GEAR_CRATE_POS, GEAR_PRE_WAIT_SEC, GEAR_RETURN_POS, "GEAR", isGearLoopActive)
 				end
 			end)
 		end
@@ -1118,33 +1593,65 @@ end
 if slowLoopBtn then
 	bindClick(slowLoopBtn, function()
 		slowRunning = not slowRunning
-		if slowRunning then running, gearRunning = false, false end
+		if slowRunning then
+			running = false
+		end
 		refreshLoopButtons()
+
 		if slowRunning then
 			task.spawn(function()
 				while isSlowLoopActive() do
-					tp(SLOW_CRATE_POS, SLOW_PRE_WAIT_SEC, isSlowLoopActive, false); if not isSlowLoopActive() then break end
-					collectCrate(SLOW_CRATE_POS); task.wait(0.25); closeOrHideModal(); if not isSlowLoopActive() then break end
-					tp(SLOW_RETURN_POS, 0, isSlowLoopActive, false)
-					local settleElapsed = 0
-					while settleElapsed < 0.75 and isSlowLoopActive() and not hasCarriedCrate() do
-						settleElapsed = settleElapsed + task.wait(0.15)
-					end
-					if isSlowLoopActive() and hasCarriedCrate() then
-						local heldElapsed = 0
-						while heldElapsed < SLOW_MAX_HOLD_SEC and isSlowLoopActive() and hasCarriedCrate() do
-							heldElapsed = heldElapsed + task.wait(0.25)
-						end
-					end
+					runWatchCycle(SLOW_CRATE_POS, SLOW_PRE_WAIT_SEC, SLOW_RETURN_POS, "SLOW", isSlowLoopActive)
 				end
 			end)
 		end
 	end)
 end
 
-if crateBtn then bindClick(crateBtn, function() tp(CRATE_POS, getDelay(), nil, true); collectCrate(CRATE_POS); task.wait(0.25); closeOrHideModal() end) end
-if returnBtn then bindClick(returnBtn, function() tp(RETURN_POS, getDelay(), nil, true) end) end
-if destroyBtn then bindClick(destroyBtn, handleDestroy) end
+if crateBtn then
+	bindClick(crateBtn, function()
+		tp(CRATE_POS, getDelay(), nil, true)
+		collectCrate(CRATE_POS)
+		task.wait(0.25)
+		closeOrHideModal()
+	end)
+end
+
+if returnBtn then
+	bindClick(returnBtn, function()
+		tp(RETURN_POS, getDelay(), nil, true)
+	end)
+end
+
+if setGearBtn then
+	bindClick(setGearBtn, function()
+		local p = captureCurrentPos()
+		if p then
+			GEAR_CRATE_POS = p
+			setGearBtn.Text = string.format("Gear: %d,%d,%d", p.X, p.Y, p.Z)
+			if gearSub then
+				gearSub.Text = string.format("Pos %d,%d,%d", p.X, p.Y, p.Z)
+			end
+		end
+	end)
+end
+
+if setSlowBtn then
+	bindClick(setSlowBtn, function()
+		local p = captureCurrentPos()
+		if p then
+			SLOW_CRATE_POS = p
+			setSlowBtn.Text = string.format("Slow: %d,%d,%d", p.X, p.Y, p.Z)
+			if slowSub then
+				slowSub.Text = string.format("Pos %d,%d,%d", p.X, p.Y, p.Z)
+			end
+		end
+	end)
+end
+
+if destroyBtn then
+	bindClick(destroyBtn, handleDestroy)
+end
 
 applyTheme("CYBERPUNK")
 print("x1MILLION GUI CREATED")
