@@ -43,6 +43,7 @@ local SLOW_MAX_HOLD_SEC = 75
 local BASE_DELAY = 1.6
 local DEFAULT_POS = UDim2.new(0.5, -265, 0.5, -205)
 local TOP_CIRCLE_POS = UDim2.new(0.5, -26, 0, 12)
+
 local speedMult = 1.0
 local running = false
 local gearRunning = false
@@ -138,6 +139,7 @@ end
 local function getDelay()
 	return math.clamp(BASE_DELAY / speedMult, 0.4, 3.5)
 end
+
 local miniCircle = Instance.new("TextButton")
 miniCircle.Size = UDim2.new(0, 52, 0, 52)
 miniCircle.Position = TOP_CIRCLE_POS
@@ -248,6 +250,7 @@ local searchPad = Instance.new("UIPadding")
 searchPad.PaddingLeft = UDim.new(0, 8)
 searchPad.PaddingRight = UDim.new(0, 8)
 searchPad.Parent = searchBox
+
 local farmNavBtn = Instance.new("TextButton")
 farmNavBtn.Size = UDim2.new(1, -16, 0, 34)
 farmNavBtn.Position = UDim2.new(0, 8, 0, 102)
@@ -507,6 +510,7 @@ end
 local autoRow, autoLbl, _, toggleBtn, toggleKnob, autoRowStroke = makePillSwitch(loopsCard, 32, "Auto loop", "Crate & return")
 local gearRow, gearLbl, gearSub, gearLoopBtn, gearKnob, gearRowStroke = makePillSwitch(loopsCard, 80, "Loop gear", "2s grab • watch crate")
 local slowRow, slowLbl, slowSub, slowLoopBtn, slowKnob, slowRowStroke = makePillSwitch(loopsCard, 128, "Slow but rewarding", "3s grab • watch crate")
+
 local tpRow = Instance.new("Frame")
 tpRow.Size = UDim2.new(1, -16, 0, 26)
 tpRow.Position = UDim2.new(0, 8, 0, 176)
@@ -666,6 +670,7 @@ incBtn.ZIndex = 7
 incBtn.Parent = speedCard
 round(incBtn, 7)
 local incStroke = stroke(incBtn, THEMES.CYBERPUNK.stroke, 1, 0.35)
+
 local autoCard = Instance.new("Frame")
 autoCard.Size = UDim2.new(1, 0, 0, 184)
 autoCard.BackgroundColor3 = THEMES.CYBERPUNK.card
@@ -1061,6 +1066,7 @@ local function applyTheme(name)
 	refreshToggleStates()
 	refreshSpeed()
 end
+
 if type(getconnections) == "function" then
 	pcall(function()
 		for _, c in ipairs(getconnections(lp.Idled)) do
@@ -1105,6 +1111,22 @@ local function tp(pos, waitAfter, fn, allowManual)
 	end
 end
 
+local function getInstancePos(inst)
+	if not inst then
+		return nil
+	end
+	if inst:IsA("BasePart") then
+		return inst.Position
+	end
+	if inst:IsA("Model") then
+		return (inst.PrimaryPart and inst.PrimaryPart.Position) or inst:GetPivot().Position
+	end
+	if inst:IsA("Attachment") then
+		return inst.WorldPosition
+	end
+	return nil
+end
+
 local function collectCrate(nearPos)
 	local anchor = nearPos or CRATE_POS
 	local triggered = false
@@ -1115,16 +1137,7 @@ local function collectCrate(nearPos)
 
 		for _, o in ipairs(workspace:GetDescendants()) do
 			if o:IsA("ProximityPrompt") and o.Enabled then
-				local p = o.Parent
-				local pos
-				if p and p:IsA("BasePart") then
-					pos = p.Position
-				elseif p and p:IsA("Model") then
-					pos = (p.PrimaryPart and p.PrimaryPart.Position) or p:GetPivot().Position
-				elseif p and p:IsA("Attachment") then
-					pos = p.WorldPosition
-				end
-
+				local pos = getInstancePos(o.Parent)
 				if pos and ((pos - anchor).Magnitude <= 120 or (pos - charPos).Magnitude <= 60) then
 					if type(fireproximityprompt) == "function" then
 						fireproximityprompt(o)
@@ -1133,7 +1146,14 @@ local function collectCrate(nearPos)
 					task.wait(math.max(o.HoldDuration or 0.15, 0.15))
 					o:InputHoldEnd()
 					triggered = true
-					break
+				end
+			elseif o:IsA("ClickDetector") then
+				local pos = getInstancePos(o.Parent)
+				if pos and ((pos - anchor).Magnitude <= 120 or (pos - charPos).Magnitude <= 60) then
+					if type(fireclickdetector) == "function" then
+						pcall(fireclickdetector, o, 0)
+					end
+					triggered = true
 				end
 			end
 		end
@@ -1267,6 +1287,7 @@ local function closeOrHideModal()
 		end
 	end)
 end
+
 local function handleDestroy()
 	if destroyed then
 		return
@@ -1520,7 +1541,10 @@ local function runWatchCycle(cratePos, preWaitSec, returnPos, mode, isActiveFn)
 	end
 
 	collectCrate(cratePos)
-	task.wait(0.25)
+	local grabElapsed = 0
+	while grabElapsed < 0.75 and isActiveFn() and not hasCarriedCrate(mode) do
+		grabElapsed = grabElapsed + task.wait(0.15)
+	end
 	closeOrHideModal()
 	if not isActiveFn() then
 		return
